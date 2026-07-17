@@ -1,0 +1,25 @@
+{
+  "name": "江苏省音乐艺考抽签系统",
+  "short_name": "艺考抽签",
+  "description": "江苏省音乐艺考抽签系统 - 音乐教育、音乐表演、视唱三大模块在线抽签",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f0a1a",
+  "theme_color": "#0f0a1a",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

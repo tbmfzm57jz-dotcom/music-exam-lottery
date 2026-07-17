@@ -1,0 +1,3131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0f0a1a">
+<title>江苏省音乐艺考抽签系统 V6</title>
+<style>
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f0a1a;
+  --surface:rgba(255,255,255,0.05);
+  --surface-hover:rgba(255,255,255,0.09);
+  --border:rgba(255,255,255,0.1);
+  --text:#e8e0f0;
+  --text-dim:#9a8aaa;
+  --accent1:#a855f7;
+  --accent2:#ec4899;
+  --accent3:#06b6d4;
+  --gold:#f59e0b;
+  --gold-bright:#fbbf24;
+  --danger:#ef4444;
+  --success:#22c55e;
+  --radius:16px;
+  --radius-sm:10px;
+  --shadow:0 4px 30px rgba(0,0,0,0.3);
+  --shadow-lg:0 12px 48px rgba(0,0,0,0.4);
+  --transition:0.25s cubic-bezier(0.4,0,0.2,1);
+}
+html{font-size:16px;scroll-behavior:smooth}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+  line-height:1.6;
+}
+/* Animated background */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse at 20% 20%, rgba(168,85,247,0.15) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(236,72,153,0.12) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(6,182,212,0.06) 0%, transparent 60%);
+  pointer-events:none;
+  z-index:0;
+}
+/* Floating music notes decoration - reduced count, simplified animation */
+.music-bg{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.music-bg .note{
+  position:absolute;
+  font-size:2rem;
+  opacity:0.06;
+  animation:floatNote linear infinite;
+  will-change:transform;
+}
+.music-bg .note:nth-child(1){left:5%;top:15%;animation-duration:22s;font-size:2.5rem}
+.music-bg .note:nth-child(2){left:20%;top:60%;animation-duration:26s;font-size:1.8rem;animation-delay:-7s}
+.music-bg .note:nth-child(3){left:35%;top:30%;animation-duration:24s;font-size:3rem;animation-delay:-12s}
+.music-bg .note:nth-child(4){left:50%;top:70%;animation-duration:28s;font-size:2.2rem;animation-delay:-4s}
+.music-bg .note:nth-child(5){left:65%;top:20%;animation-duration:23s;font-size:2.8rem;animation-delay:-10s}
+.music-bg .note:nth-child(6){left:78%;top:55%;animation-duration:25s;font-size:2rem;animation-delay:-6s}
+.music-bg .note:nth-child(7){left:88%;top:40%;animation-duration:21s;font-size:2.4rem;animation-delay:-14s}
+.music-bg .note:nth-child(8){left:12%;top:80%;animation-duration:27s;font-size:2.6rem;animation-delay:-8s}
+@keyframes floatNote{
+  0%{transform:translateY(0);opacity:0.04}
+  50%{transform:translateY(-50px);opacity:0.08}
+  100%{transform:translateY(0);opacity:0.04}
+}
+@media(prefers-reduced-motion:reduce){
+  .music-bg .note{animation:none}
+}
+
+/* Container */
+.container{max-width:1200px;margin:0 auto;padding:20px;position:relative;z-index:1}
+.page{display:none}
+.page.active{display:block;animation:fadeIn 0.35s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+.header{
+  text-align:center;
+  padding:40px 20px 30px;
+  position:relative;
+}
+.header h1{
+  font-size:clamp(1.6rem,4vw,2.8rem);
+  font-weight:800;
+  background:linear-gradient(135deg, #c084fc, #f472b6, #fbbf24);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  letter-spacing:0.04em;
+  margin-bottom:8px;
+}
+.header .subtitle{
+  font-size:0.95rem;
+  color:var(--text-dim);
+  letter-spacing:0.08em;
+}
+.header::after{
+  content:'';
+  display:block;
+  width:80px;height:3px;
+  margin:16px auto 0;
+  border-radius:2px;
+  background:linear-gradient(90deg,var(--accent1),var(--accent2));
+}
+
+/* Staff lines decoration */
+.staff-lines{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  width:100%;
+  max-width:300px;
+  margin:20px auto;
+  opacity:0.12;
+}
+.staff-lines span{
+  height:1px;
+  background:linear-gradient(90deg,transparent,var(--text),transparent);
+  border-radius:1px;
+}
+
+/* ============================================================
+   CARDS - Main Page
+   ============================================================ */
+.cards-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:24px;
+  margin:30px 0;
+}
+.card{
+  background:rgba(255,255,255,0.06);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:36px 28px;
+  cursor:pointer;
+  transition:all var(--transition);
+  position:relative;
+  overflow:hidden;
+}
+.card::before{
+  content:'';
+  position:absolute;
+  top:0;left:0;
+  width:100%;height:4px;
+  border-radius:4px 4px 0 0;
+}
+.card:nth-child(1)::before{background:linear-gradient(90deg,#a855f7,#c084fc)}
+.card:nth-child(2)::before{background:linear-gradient(90deg,#ec4899,#f472b6)}
+.card:nth-child(3)::before{background:linear-gradient(90deg,#06b6d4,#22d3ee)}
+.card:not(.no-scale):hover{
+  transform:translateY(-6px);
+  box-shadow:0 16px 48px rgba(168,85,247,0.2);
+  border-color:rgba(168,85,247,0.3);
+}
+.card:not(.no-scale):active{transform:scale(0.94)}
+.card .card-icon{
+  font-size:3rem;
+  margin-bottom:16px;
+  display:block;
+}
+.card .card-title{
+  font-size:1.4rem;
+  font-weight:700;
+  margin-bottom:8px;
+  background:linear-gradient(135deg,var(--text),#c4b5fd);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.card .card-desc{
+  font-size:0.88rem;
+  color:var(--text-dim);
+  line-height:1.5;
+}
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  padding:10px 22px;
+  border:none;
+  border-radius:var(--radius-sm);
+  font-size:0.92rem;
+  font-weight:600;
+  cursor:pointer;
+  transition:all var(--transition);
+  font-family:inherit;
+  color:#fff;
+  position:relative;
+  overflow:hidden;
+}
+.btn::after{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,0.2),transparent);
+  opacity:0;
+  transition:opacity var(--transition);
+}
+.btn:hover::after{opacity:1}
+.btn:active{transform:scale(0.94)}
+
+.btn-primary{
+  background:linear-gradient(135deg,var(--accent1),#7c3aed);
+  box-shadow:0 4px 16px rgba(168,85,247,0.3);
+}
+.btn-primary:hover{box-shadow:0 6px 24px rgba(168,85,247,0.45)}
+.btn-pink{
+  background:linear-gradient(135deg,var(--accent2),#db2777);
+  box-shadow:0 4px 16px rgba(236,72,153,0.3);
+}
+.btn-pink:hover{box-shadow:0 6px 24px rgba(236,72,153,0.45)}
+.btn-cyan{
+  background:linear-gradient(135deg,var(--accent3),#0891b2);
+  box-shadow:0 4px 16px rgba(6,182,212,0.3);
+}
+.btn-cyan:hover{box-shadow:0 6px 24px rgba(6,182,212,0.45)}
+.btn-gold{
+  background:linear-gradient(135deg,#f59e0b,#d97706);
+  box-shadow:0 4px 16px rgba(245,158,11,0.3);
+}
+.btn-gold:hover{box-shadow:0 6px 24px rgba(245,158,11,0.45)}
+.btn-outline{
+  background:transparent;
+  border:1.5px solid var(--border);
+  color:var(--text);
+}
+.btn-outline:hover{
+  border-color:rgba(255,255,255,0.3);
+  background:rgba(255,255,255,0.05);
+}
+.btn-sm{padding:6px 14px;font-size:0.82rem}
+.btn-xs{padding:3px 10px;font-size:0.75rem;border-radius:6px}
+.row-checkbox{width:16px;height:16px;cursor:pointer;accent-color:var(--accent1)}
+.btn-danger-sm{padding:3px 10px;font-size:0.75rem;border-radius:6px;background:rgba(239,68,68,0.15);color:#f87171;border:1px solid rgba(239,68,68,0.3)}
+.btn-danger-sm:hover{background:rgba(239,68,68,0.25)}
+.btn:disabled{opacity:0.4;cursor:not-allowed;pointer-events:none}
+.btn-paste{
+  background:linear-gradient(135deg,#8b5cf6,#3b82f6);
+  box-shadow:0 4px 16px rgba(139,92,246,0.3);
+  font-weight:700;
+}
+.btn-paste:hover{box-shadow:0 6px 24px rgba(139,92,246,0.5)}
+
+/* ============================================================
+   PASTE TEXTAREA MODAL
+   ============================================================ */
+.paste-textarea{
+  width:100%;
+  min-height:160px;
+  padding:16px;
+  background:rgba(0,0,0,0.3);
+  border:2px dashed var(--border);
+  border-radius:var(--radius-sm);
+  color:var(--text);
+  font-size:0.88rem;
+  font-family:inherit;
+  resize:vertical;
+  margin:10px 0;
+  transition:border-color var(--transition);
+}
+.paste-textarea:focus{
+  outline:none;
+  border-color:var(--accent1);
+  box-shadow:0 0 0 3px rgba(168,85,247,0.1);
+}
+
+/* ============================================================
+   MODE SELECTOR (Draw Order / Pieces / Combined)
+   ============================================================ */
+.mode-selector{
+  display:flex;
+  gap:6px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:4px;
+  margin-bottom:0;
+  flex-shrink:0;
+}
+.mode-btn{
+  padding:7px 16px;
+  border:none;
+  border-radius:8px;
+  font-size:0.84rem;
+  font-weight:500;
+  cursor:pointer;
+  transition:all var(--transition);
+  font-family:inherit;
+  color:var(--text-dim);
+  background:transparent;
+  white-space:nowrap;
+}
+.mode-btn:hover{color:var(--text);background:var(--surface-hover)}
+.mode-btn.active{
+  background:rgba(168,85,247,0.2);
+  color:#c084fc;
+  font-weight:600;
+  box-shadow:0 0 12px rgba(168,85,247,0.15);
+}
+
+/* ============================================================
+   RESULT CELL - Prominent display
+   ============================================================ */
+.result-cell{
+  display:inline-block;
+  padding:6px 14px;
+  border-radius:8px;
+  font-weight:700;
+  font-size:0.9rem;
+  text-align:center;
+  min-width:90px;
+  animation:popIn 0.4s ease;
+  box-shadow:0 2px 8px rgba(0,0,0,0.2);
+}
+.result-cell.gold{
+  background:linear-gradient(135deg,#f59e0b,#d97706);
+  color:#fff;
+  box-shadow:0 0 16px rgba(245,158,11,0.4);
+}
+.result-cell.pink{
+  background:linear-gradient(135deg,#ec4899,#be185d);
+  color:#fff;
+  box-shadow:0 0 16px rgba(236,72,153,0.35);
+}
+.result-cell.cyan{
+  background:linear-gradient(135deg,#06b6d4,#0e7490);
+  color:#fff;
+  box-shadow:0 0 16px rgba(6,182,212,0.35);
+}
+.result-cell.placeholder{
+  background:rgba(255,255,255,0.03);
+  color:var(--text-dim);
+  border:1px dashed rgba(255,255,255,0.08);
+  font-weight:400;
+  box-shadow:none;
+}
+@keyframes popIn{
+  0%{transform:scale(0.3);opacity:0}
+  50%{transform:scale(1.15)}
+  100%{transform:scale(1);opacity:1}
+}
+
+/* ============================================================
+   RESULT BADGE (legacy, smaller)
+   ============================================================ */
+.result-badge{
+  display:inline-block;
+  padding:4px 12px;
+  border-radius:20px;
+  font-weight:700;
+  font-size:0.82rem;
+  animation:popIn 0.4s ease;
+}
+.result-badge.gold{
+  background:linear-gradient(135deg,#f59e0b,#d97706);
+  color:#fff;
+  box-shadow:0 0 16px rgba(245,158,11,0.4);
+}
+.result-badge.pending{color:var(--text-dim);font-style:italic}
+
+/* ============================================================
+   SIGHT REPEATABLE TOGGLE
+   ============================================================ */
+.sight-repeat-toggle{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:8px 14px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  color:var(--text-dim);
+  cursor:pointer;
+  font-size:0.85rem;
+  transition:all var(--transition);
+  font-family:inherit;
+}
+.sight-repeat-toggle:hover{color:var(--text);border-color:rgba(255,255,255,0.2)}
+.sight-repeat-toggle.active{color:var(--accent3);border-color:rgba(6,182,212,0.3)}
+
+/* ============================================================
+   PAGE HEADER (Back button)
+   ============================================================ */
+.page-header{
+  display:flex;
+  align-items:center;
+  gap:16px;
+  margin-bottom:24px;
+  padding-bottom:16px;
+  border-bottom:1px solid var(--border);
+}
+.page-header h2{
+  font-size:1.5rem;
+  font-weight:700;
+}
+
+/* ============================================================
+   PERF TYPE SELECT DROPDOWN
+   ============================================================ */
+.perf-type-select{
+  padding:5px 8px;
+  border:1px solid rgba(255,255,255,0.15);
+  border-radius:6px;
+  background:rgba(255,255,255,0.06);
+  color:var(--text);
+  font-size:0.82rem;
+  text-align:center;
+  font-family:inherit;
+  cursor:pointer;
+  transition:all var(--transition);
+  min-width:80px;
+}
+.perf-type-select:focus{
+  outline:none;
+  border-color:var(--accent2);
+  box-shadow:0 0 0 3px rgba(236,72,153,0.1);
+}
+.perf-type-select option{
+  background:#1a1030;
+  color:var(--text);
+}
+.perf-type-select.type-instrumental{color:#fbbf24}
+.perf-type-select.type-vocal{color:#f472b6}
+
+.back-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:8px 16px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  color:var(--text);
+  cursor:pointer;
+  font-size:0.9rem;
+  transition:all var(--transition);
+  font-family:inherit;
+}
+.back-btn:hover{
+  background:var(--surface-hover);
+  border-color:rgba(255,255,255,0.2);
+}
+
+/* ============================================================
+   TOOLBAR
+   ============================================================ */
+.toolbar{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-bottom:20px;
+  align-items:center;
+}
+.toolbar .muted-toggle{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:8px 14px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  color:var(--text-dim);
+  cursor:pointer;
+  font-size:0.85rem;
+  transition:all var(--transition);
+}
+.toolbar .muted-toggle:hover{color:var(--text);border-color:rgba(255,255,255,0.2)}
+.toolbar .muted-toggle.muted{color:#ef4444}
+
+/* ============================================================
+   TABLE
+   ============================================================ */
+.table-wrap{
+  overflow-x:auto;
+  border-radius:var(--radius);
+  border:1px solid var(--border);
+  background:rgba(255,255,255,0.06);
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:0.88rem;
+}
+thead th{
+  background:rgba(168,85,247,0.15);
+  padding:12px 10px;
+  text-align:center;
+  font-weight:600;
+  font-size:0.82rem;
+  color:#c4b5fd;
+  border-bottom:2px solid rgba(168,85,247,0.25);
+  white-space:nowrap;
+  position:sticky;
+  top:0;
+}
+tbody td{
+  padding:8px 6px;
+  text-align:center;
+  border-bottom:1px solid var(--border);
+  transition:background var(--transition);
+}
+tbody tr:hover{background:var(--surface-hover)}
+tbody tr.row-highlight{background:rgba(245,158,11,0.12)}
+tbody td input{
+  width:100%;
+  min-width:70px;
+  padding:6px 8px;
+  border:1px solid transparent;
+  border-radius:6px;
+  background:rgba(255,255,255,0.04);
+  color:var(--text);
+  font-size:0.85rem;
+  text-align:center;
+  font-family:inherit;
+  transition:all var(--transition);
+}
+tbody td input:focus{
+  outline:none;
+  border-color:var(--accent1);
+  background:rgba(168,85,247,0.1);
+  box-shadow:0 0 0 3px rgba(168,85,247,0.1);
+}
+tbody td input.order-input{width:50px;min-width:50px;color:var(--gold)}
+/* ============================================================
+   LOTTERY ANIMATION OVERLAY
+   ============================================================ */
+.lottery-overlay{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(15,10,26,0.9);
+  z-index:1000;
+  justify-content:center;
+  align-items:center;
+}
+.lottery-overlay.active{display:flex}
+.lottery-display{
+  text-align:center;
+}
+.lottery-rolling{
+  font-size:5rem;
+  font-weight:900;
+  color:var(--text);
+  transition:all 0.08s;
+}
+.lottery-rolling.gold{
+  color:var(--gold-bright);
+  text-shadow:0 0 40px rgba(245,158,11,0.6);
+  animation:pulse 0.5s ease 3;
+}
+@keyframes pulse{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.08)}
+}
+.lottery-label{
+  font-size:1rem;
+  color:var(--text-dim);
+  margin-top:12px;
+}
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+.toast{
+  position:fixed;
+  bottom:32px;
+  left:50%;
+  transform:translateX(-50%);
+  background:rgba(30,20,50,0.97);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:12px 28px;
+  color:var(--text);
+  font-size:0.9rem;
+  z-index:2000;
+  animation:toastIn 0.3s ease,toastOut 0.3s ease 2.5s forwards;
+}
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(20px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes toastOut{from{opacity:1}to{opacity:0}}
+
+/* ============================================================
+   MODALS
+   ============================================================ */
+.modal-overlay{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.65);
+  z-index:900;
+  justify-content:center;
+  align-items:center;
+}
+.modal-overlay.active{display:flex}
+.modal{
+  background:rgba(25,15,45,0.98);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:28px;
+  max-width:500px;
+  width:90%;
+  max-height:80vh;
+  overflow-y:auto;
+  box-shadow:var(--shadow-lg);
+  animation:modalIn 0.3s ease;
+}
+@keyframes modalIn{from{opacity:0;transform:scale(0.9) translateY(20px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal h3{font-size:1.3rem;margin-bottom:20px;text-align:center}
+.modal .menu-item{
+  display:block;
+  width:100%;
+  padding:12px 16px;
+  margin-bottom:8px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  color:var(--text);
+  cursor:pointer;
+  font-size:0.95rem;
+  text-align:left;
+  transition:all var(--transition);
+  font-family:inherit;
+}
+.modal .menu-item:hover{background:var(--surface-hover);border-color:rgba(255,255,255,0.2)}
+.modal .menu-item.danger{color:var(--danger)}
+.modal .menu-item.danger:hover{background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.3)}
+.modal .modal-actions{display:flex;gap:10px;margin-top:20px;justify-content:flex-end}
+
+/* ============================================================
+   PASTE PREVIEW MODAL
+   ============================================================ */
+.paste-preview-table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:0.82rem;
+  margin:16px 0;
+}
+.paste-preview-table th{
+  background:rgba(168,85,247,0.12);
+  padding:8px 6px;
+  border-bottom:1px solid var(--border);
+  text-align:center;
+  font-size:0.78rem;
+  color:#c4b5fd;
+}
+.paste-preview-table td{
+  padding:6px 4px;
+  border-bottom:1px solid var(--border);
+  text-align:center;
+  color:var(--text);
+}
+.paste-preview-table td.name-col{color:var(--gold);font-weight:600}
+.paste-preview-table td.piece-col{color:var(--text-dim)}
+.paste-info{
+  text-align:center;
+  color:var(--text-dim);
+  font-size:0.85rem;
+  margin-bottom:12px;
+  padding:8px 16px;
+  background:rgba(168,85,247,0.08);
+  border-radius:var(--radius-sm);
+}
+
+/* ============================================================
+   HISTORY PAGE
+   ============================================================ */
+.history-group{
+  margin-bottom:24px;
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  overflow:hidden;
+  background:var(--surface);
+}
+.history-group-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:14px 20px;
+  background:rgba(168,85,247,0.1);
+  cursor:pointer;
+  transition:all var(--transition);
+}
+.history-group-header:hover{background:rgba(168,85,247,0.15)}
+.history-group-header .date-label{font-weight:700;font-size:1rem}
+.history-group-header .date-actions{display:flex;gap:6px}
+.history-group-body{
+  display:none;
+  padding:16px 20px;
+}
+.history-group-body.open{display:block}
+.history-item{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:10px 14px;
+  margin-bottom:8px;
+  background:rgba(255,255,255,0.03);
+  border-radius:var(--radius-sm);
+  transition:all var(--transition);
+}
+.history-item:hover{background:var(--surface-hover)}
+.history-item .item-info{flex:1}
+.history-item .item-module{
+  display:inline-block;
+  padding:2px 10px;
+  border-radius:12px;
+  font-size:0.75rem;
+  font-weight:600;
+  margin-right:8px;
+}
+.history-item .item-module.edu{background:rgba(168,85,247,0.2);color:#c084fc}
+.history-item .item-module.perf{background:rgba(236,72,153,0.2);color:#f472b6}
+.history-item .item-module.sight{background:rgba(6,182,212,0.2);color:#22d3ee}
+.history-item .item-count{font-size:0.82rem;color:var(--text-dim);margin-left:8px}
+.history-item .item-time{font-size:0.78rem;color:var(--text-dim)}
+.empty-state{
+  text-align:center;
+  padding:60px 20px;
+  color:var(--text-dim);
+  font-size:1rem;
+}
+.empty-state .empty-icon{font-size:3rem;margin-bottom:16px;display:block}
+
+/* ============================================================
+   SIGHT-SINGING CONFIG
+   ============================================================ */
+.sight-config{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin-bottom:20px;
+  flex-wrap:wrap;
+}
+.sight-config label{
+  font-size:0.9rem;
+  color:var(--text-dim);
+}
+.sight-config input[type=number]{
+  width:70px;
+  padding:8px 12px;
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  background:rgba(255,255,255,0.05);
+  color:var(--text);
+  font-size:0.95rem;
+  text-align:center;
+  font-family:inherit;
+}
+.sight-config input[type=number]:focus{
+  outline:none;
+  border-color:var(--accent3);
+  box-shadow:0 0 0 3px rgba(6,182,212,0.1);
+}
+
+/* ============================================================
+   DETAIL MODAL (History Detail)
+   ============================================================ */
+.detail-table-wrap{
+  max-height:50vh;
+  overflow-y:auto;
+  margin:16px 0;
+}
+.detail-table{
+  width:100%;
+  font-size:0.82rem;
+}
+.detail-table th{
+  background:rgba(168,85,247,0.12);
+  padding:8px;
+  border-bottom:1px solid var(--border);
+  text-align:center;
+  font-size:0.78rem;
+}
+.detail-table td{
+  padding:6px;
+  border-bottom:1px solid var(--border);
+  text-align:center;
+}
+
+/* ============================================================
+   REDUCED MOTION
+   ============================================================ */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:0.01ms !important;animation-iteration-count:1 !important;transition-duration:0.01ms !important}
+}
+/* ============================================================
+   SCROLLBAR
+   ============================================================ */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.2)}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media(max-width:768px){
+  .container{padding:12px;padding-bottom:env(safe-area-inset-bottom,12px)}
+  .header{padding:24px 12px 20px}
+  .header h1{font-size:1.4rem}
+  .cards-grid{grid-template-columns:1fr;gap:16px}
+  .card{padding:24px 20px}
+  .toolbar{flex-direction:column;align-items:stretch}
+  .mode-selector{justify-content:center;flex-wrap:wrap}
+  table{font-size:0.78rem}
+  thead th,tbody td{padding:6px 4px}
+  tbody td input{font-size:16px;padding:4px}
+  tbody td select{font-size:16px}
+  .lottery-rolling{font-size:3rem}
+  .btn-xs{padding:4px 12px;font-size:0.8rem}
+  .btn-danger-sm{padding:4px 12px;font-size:0.8rem}
+  .row-checkbox{width:20px;height:20px}
+}
+@media(max-width:480px){
+  .header h1{font-size:1.15rem}
+  .header p{font-size:0.8rem}
+  .card{padding:16px 12px}
+  .toolbar{gap:6px}
+  .btn{padding:6px 12px;font-size:0.82rem}
+  .btn-xs,.btn-danger-sm{padding:4px 10px;font-size:0.75rem}
+  table{font-size:0.72rem}
+  thead th,tbody td{padding:4px 2px}
+  tbody td input{font-size:16px;padding:2px}
+}
+/* iOS 平滑滚动 */
+.table-wrap{-webkit-overflow-scrolling:touch}
+/* 防止iOS输入框聚焦缩放 */
+@media(max-width:768px){
+  input,select,textarea{font-size:16px !important}
+  .order-input{font-size:16px !important}
+  .perf-type-select{font-size:16px !important}
+}
+
+/* History bottom button */
+.history-entry{
+  text-align:center;
+  margin-top:40px;
+  padding-top:24px;
+  border-top:1px solid var(--border);
+}
+/* ===== 点击反馈 ===== */
+/* 去除默认高亮和长按菜单 */
+.btn, .card, .back-btn, .btn-danger-sm, .perf-type-select, .toolbar button,
+.feedback-toggle, .mode-btn, .sight-repeat-toggle,
+.muted-toggle, .btn-xs, .btn-sm, input, textarea, select {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* 统一缩放反馈 - 0.08s快速回弹，不卡顿 */
+.btn:active, .card:not(.no-scale):active, .back-btn:active, .btn-danger-sm:active,
+.mode-btn:active, .sight-repeat-toggle:active, .muted-toggle:active, .feedback-toggle:active,
+.btn-pink:active, .btn-cyan:active, .btn-gold:active, .btn-xs:active, .btn-sm:active {
+  transform: scale(0.94);
+  transition: transform 0.08s ease-out;
+}
+/* 快速导入card：卡片本身永不缩放，只有内部按钮缩放 */
+.card.no-scale:active { transform: none; }
+.card.no-scale textarea { transition: none; }
+
+/* 输入框聚焦样式 */
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 2px rgba(139,92,246,0.18);
+}
+
+/* ===== 震动+音效全局开关 ===== */
+.feedback-toggle {
+  position: fixed;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 9999;
+  background: rgba(255,255,255,0.14);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 20px;
+  padding: 6px 14px;
+  color: var(--text);
+  font-size: 0.75rem;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.feedback-toggle:active { transform: scale(0.92); }
+</style>
+</head>
+<body>
+
+<!-- Floating music notes -->
+<div class="music-bg">
+  <span class="note">🎵</span><span class="note">🎶</span><span class="note">🎼</span>
+  <span class="note">🎵</span><span class="note">🎶</span><span class="note">🎼</span>
+  <span class="note">🎵</span><span class="note">🎶</span>
+</div>
+
+<!-- ============================================================
+     MAIN PAGE
+     ============================================================ -->
+<div class="page active" id="page-main">
+  <div class="container">
+    <div class="header">
+      <h1>江苏省音乐艺考抽签系统</h1>
+      <p class="subtitle">JIANGSU MUSIC ART EXAM · LOTTERY SYSTEM</p>
+      <div class="staff-lines">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div style="margin-top:8px;font-size:1.6rem;letter-spacing:0.3em;opacity:0.5">
+        <span>♩</span><span>♪</span><span>♫</span><span>♬</span><span>♭</span><span>♮</span><span>♯</span>
+      </div>
+    </div>
+
+    <div class="cards-grid">
+      <div class="card" onclick="navTo('edu')">
+        <span class="card-icon">📖</span>
+        <div class="card-title">音乐教育</div>
+        <div class="card-desc">器乐 2 首 + 声乐 2 首<br>各随机抽取 1 首曲目</div>
+      </div>
+      <div class="card" onclick="navTo('perf')">
+        <span class="card-icon">🎵</span>
+        <div class="card-title">音乐表演</div>
+        <div class="card-desc">选择器乐或声乐类型<br>2 首曲目中随机抽取 1 首</div>
+      </div>
+      <div class="card" onclick="navTo('sight')">
+        <span class="card-icon">🎼</span>
+        <div class="card-title">视唱</div>
+        <div class="card-desc">学生出场顺序 +<br>随机分配视唱条数</div>
+      </div>
+    </div>
+
+    <!-- 快速导入姓名 -->
+    <div class="card no-scale" style="margin-top:16px;border-color:rgba(34,197,94,0.25)">
+      <h3 style="font-size:1rem;margin-bottom:8px">👥 快速导入姓名</h3>
+      <p style="font-size:0.82rem;color:var(--text-dim);margin-bottom:10px">每行一个名字，选一个模块导入，曲子到时再填</p>
+      <textarea id="quick-name-input" placeholder="张三&#10;李四&#10;王五" style="width:100%;min-height:100px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px;color:var(--text);font-size:0.88rem;font-family:inherit;resize:vertical"></textarea>
+      <div class="toolbar" style="margin-top:10px">
+        <button class="btn btn-primary" onclick="quickImportNames('edu')">📖 导入音乐教育</button>
+        <button class="btn btn-pink" onclick="quickImportNames('perf')">🎵 导入音乐表演</button>
+        <button class="btn btn-cyan" onclick="quickImportNames('sight')">🎼 导入视唱</button>
+      </div>
+    </div>
+
+    <div class="history-entry">
+      <button class="btn btn-outline" onclick="navTo('history')" style="font-size:1rem;padding:12px 32px;">
+        📋 历史记录
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     MUSIC EDUCATION PAGE
+     ============================================================ -->
+<div class="page" id="page-edu">
+  <div class="container">
+    <div class="page-header">
+      <button class="back-btn" onclick="navTo('main')">← 返回</button>
+      <h2>📖 音乐教育</h2>
+    </div>
+
+    <div class="toolbar">
+      <div class="mode-selector" id="modeSelector-edu">
+        <button class="mode-btn active" data-mode="order-first" onclick="setDrawMode('edu','order-first')">📋 先抽顺序</button>
+        <button class="mode-btn" data-mode="pieces-first" onclick="setDrawMode('edu','pieces-first')">🎵 先抽曲目</button>
+        <button class="mode-btn" data-mode="combined" onclick="setDrawMode('edu','combined')">✨ 一起抽</button>
+      </div>
+      <span id="actionBtns-edu"></span>
+      <span style="flex:1"></span>
+      <button class="btn btn-paste" onclick="showPasteInput('edu')">📋 粘贴导入</button>
+      <button class="btn btn-outline" onclick="addRow('edu')">＋ 添加行</button>
+      <button class="btn-danger-sm" onclick="deleteSelectedRows('edu')">🗑 删除选中</button>
+      <button class="btn btn-outline btn-sm" onclick="showClearMenu('edu')">🗑 清空</button>
+      <button class="btn btn-outline btn-sm" onclick="exportCSV('edu')">📥 导出Excel</button>
+      <button class="btn btn-outline btn-sm" onclick="window.print()">🖨 打印</button>
+      <span class="muted-toggle" id="muteBtn-edu" onclick="toggleMute('edu')">🔊 音效</span>
+    </div>
+
+    <div class="table-wrap">
+      <table id="table-edu">
+        <thead>
+          <tr>
+            <th style="width:40px">出场顺序</th>
+            <th>序号</th>
+            <th>姓名</th>
+            <th>器乐曲目1</th>
+            <th>器乐曲目2</th>
+            <th>声乐曲目1</th>
+            <th>声乐曲目2</th>
+            <th style="min-width:100px">🎻 抽中器乐</th>
+            <th style="min-width:100px">🎤 抽中声乐</th>
+            <th style="width:30px"><input type="checkbox" id="selectAll-edu" onclick="toggleSelectAll('edu')" title="全选/取消"></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     MUSIC PERFORMANCE PAGE
+     ============================================================ -->
+<div class="page" id="page-perf">
+  <div class="container">
+    <div class="page-header">
+      <button class="back-btn" onclick="navTo('main')">← 返回</button>
+      <h2>🎵 音乐表演</h2>
+    </div>
+
+    <div class="toolbar">
+      <div class="mode-selector" id="modeSelector-perf">
+        <button class="mode-btn active" data-mode="order-first" onclick="setDrawMode('perf','order-first')">📋 先抽顺序</button>
+        <button class="mode-btn" data-mode="pieces-first" onclick="setDrawMode('perf','pieces-first')">🎵 先抽曲目</button>
+        <button class="mode-btn" data-mode="combined" onclick="setDrawMode('perf','combined')">✨ 一起抽</button>
+      </div>
+      <span id="actionBtns-perf"></span>
+      <span style="flex:1"></span>
+      <button class="btn btn-paste" onclick="showPasteInput('perf')">📋 粘贴导入</button>
+      <button class="btn btn-outline" onclick="addRow('perf')">＋ 添加行</button>
+      <button class="btn-danger-sm" onclick="deleteSelectedRows('perf')">🗑 删除选中</button>
+      <button class="btn btn-outline btn-sm" onclick="showClearMenu('perf')">🗑 清空</button>
+      <button class="btn btn-outline btn-sm" onclick="exportCSV('perf')">📥 导出Excel</button>
+      <button class="btn btn-outline btn-sm" onclick="window.print()">🖨 打印</button>
+      <span class="muted-toggle" id="muteBtn-perf" onclick="toggleMute('perf')">🔊 音效</span>
+    </div>
+
+    <div class="table-wrap">
+      <table id="table-perf">
+        <thead>
+          <tr>
+            <th style="width:40px">出场顺序</th>
+            <th>序号</th>
+            <th>类型</th>
+            <th>姓名</th>
+            <th>曲目1</th>
+            <th>曲目2</th>
+            <th style="min-width:100px">抽中曲目</th>
+            <th style="width:30px"><input type="checkbox" id="selectAll-perf" onclick="toggleSelectAll('perf')" title="全选/取消"></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     SIGHT-SINGING PAGE
+     ============================================================ -->
+<div class="page" id="page-sight">
+  <div class="container">
+    <div class="page-header">
+      <button class="back-btn" onclick="navTo('main')">← 返回</button>
+      <h2>🎼 视唱</h2>
+    </div>
+
+    <div class="sight-config">
+      <label>视唱条数：</label>
+      <input type="number" id="sightCount" value="20" min="1" max="200" onchange="saveSightCount()">
+      <span style="color:var(--text-dim);font-size:0.82rem">（随机为每位学生分配一条视唱）</span>
+      <span style="flex:1"></span>
+      <button class="sight-repeat-toggle active" id="sightRepeatBtn" onclick="toggleSightRepeat()" title="可重复：每个学生独立从1~N中随机抽">🔄 可重复</button>
+    </div>
+
+    <div class="toolbar">
+      <div class="mode-selector" id="modeSelector-sight">
+        <button class="mode-btn active" data-mode="order-first" onclick="setDrawMode('sight','order-first')">📋 先抽顺序</button>
+        <button class="mode-btn" data-mode="pieces-first" onclick="setDrawMode('sight','pieces-first')">🎵 先抽视唱</button>
+        <button class="mode-btn" data-mode="combined" onclick="setDrawMode('sight','combined')">✨ 一起抽</button>
+      </div>
+      <span id="actionBtns-sight"></span>
+      <span style="flex:1"></span>
+      <button class="btn btn-paste" onclick="showPasteInput('sight')">📋 粘贴导入</button>
+      <button class="btn btn-outline" onclick="addRow('sight')">＋ 添加行</button>
+      <button class="btn-danger-sm" onclick="deleteSelectedRows('sight')">🗑 删除选中</button>
+      <button class="btn btn-outline btn-sm" onclick="showClearMenu('sight')">🗑 清空</button>
+      <button class="btn btn-outline btn-sm" onclick="exportCSV('sight')">📥 导出Excel</button>
+      <button class="btn btn-outline btn-sm" onclick="window.print()">🖨 打印</button>
+      <span class="muted-toggle" id="muteBtn-sight" onclick="toggleMute('sight')">🔊 音效</span>
+    </div>
+
+    <div class="table-wrap">
+      <table id="table-sight">
+        <thead>
+          <tr>
+            <th style="width:40px">出场顺序</th>
+            <th>序号</th>
+            <th>姓名</th>
+            <th>抽中视唱</th>
+            <th style="width:30px"><input type="checkbox" id="selectAll-sight" onclick="toggleSelectAll('sight')" title="全选/取消"></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     HISTORY PAGE
+     ============================================================ -->
+<div class="page" id="page-history">
+  <div class="container">
+    <div class="page-header">
+      <button class="back-btn" onclick="navTo('main')">← 返回</button>
+      <h2>📋 历史记录</h2>
+    </div>
+    <div id="history-content">
+      <div class="empty-state">
+        <span class="empty-icon">📭</span>
+        <p>暂无历史记录</p>
+        <p style="font-size:0.85rem;margin-top:4px">完成抽签后会自动保存</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     LOTTERY ANIMATION OVERLAY
+     ============================================================ -->
+<div class="lottery-overlay" id="lotteryOverlay">
+  <div class="lottery-display">
+    <div class="lottery-rolling" id="lotteryRolling">--</div>
+    <div class="lottery-label" id="lotteryLabel"></div>
+  </div>
+</div>
+
+<!-- ============================================================
+     CLEAR MENU MODAL
+     ============================================================ -->
+<div class="modal-overlay" id="clearModal">
+  <div class="modal">
+    <h3>🗑 清空选项</h3>
+    <button class="menu-item" onclick="clearData('all')">🗑 清空全部</button>
+    <button class="menu-item" onclick="clearData('names')">👤 仅清空姓名</button>
+    <button class="menu-item" onclick="clearData('pieces')">🎵 仅清空曲目</button>
+    <button class="menu-item" onclick="clearData('results')">🔄 仅清空结果（保留数据重新抽）</button>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeClearModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     HISTORY DETAIL MODAL
+     ============================================================ -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal" style="max-width:700px">
+    <h3 id="detailTitle">📋 详情</h3>
+    <div class="detail-table-wrap" id="detailContent"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeDetailModal()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     PASTE PREVIEW MODAL
+     ============================================================ -->
+<div class="modal-overlay" id="pastePreviewModal">
+  <div class="modal" style="max-width:700px">
+    <h3>📋 粘贴预览 — 智能识别结果</h3>
+    <div id="pastePreviewInfo" class="paste-info"></div>
+    <div class="detail-table-wrap" id="pastePreviewContent"></div>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+      <button class="btn btn-xs btn-outline" id="pasteTypeBtn-edu" onclick="changePasteModule('edu')">📖 音乐教育</button>
+      <button class="btn btn-xs btn-outline" id="pasteTypeBtn-perf" onclick="changePasteModule('perf')">🎵 音乐表演</button>
+      <button class="btn btn-xs btn-outline" id="pasteTypeBtn-sight" onclick="changePasteModule('sight')">🎼 视唱</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closePastePreview()">取消</button>
+      <button class="btn btn-primary" onclick="confirmPaste()">✅ 确认导入</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     PASTE INPUT MODAL (Manual paste with textarea)
+     ============================================================ -->
+<div class="modal-overlay" id="pasteInputModal">
+  <div class="modal" style="max-width:650px">
+    <h3>📋 粘贴导入</h3>
+    <p style="color:var(--text-dim);font-size:0.85rem;text-align:center;margin-bottom:8px">
+      在下方文本框中粘贴数据（Ctrl+V），支持姓名+曲目的多行/制表符/逗号分隔格式
+    </p>
+    <textarea class="paste-textarea" id="pasteInputTextarea" placeholder="张三&#10;李四&#10;王五&#10;...&#10;&#10;或：姓名&#9;曲目1&#9;曲目2&#10;张三&#9;月光奏鸣曲&#9;悲怆&#10;..."></textarea>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closePasteInput()">取消</button>
+      <button class="btn btn-primary" onclick="processPasteInput()">✅ 智能识别</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// GLOBAL STATE
+// ============================================================
+const STATE = {
+  currentPage: 'main',
+  currentClearModule: 'edu',
+  muted: { edu: false, perf: false, sight: false },
+  sightCount: 20,
+  sightRepeatable: true,
+  drawMode: { edu: 'order-first', perf: 'order-first' },
+  pasteInputModule: null, // which module the paste input was opened from
+  data: {
+    edu: [],
+    perf: [],
+    sight: []
+  },
+  pastePreview: {
+    parsedRows: [],
+    targetModule: null
+  }
+};
+
+// Load from localStorage
+function loadState() {
+  try {
+    const saved = localStorage.getItem('jsme_lottery_v6');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed.data) {
+        STATE.data = parsed.data;
+        if (STATE.data.perf) {
+          STATE.data.perf.forEach(r => {
+            if (!r.perfType) r.perfType = 'instrumental';
+          });
+        }
+      }
+      if (parsed.muted) STATE.muted = { ...STATE.muted, ...parsed.muted };
+      if (parsed.sightCount != null) STATE.sightCount = parsed.sightCount;
+      if (parsed.sightRepeatable != null) STATE.sightRepeatable = parsed.sightRepeatable;
+      if (parsed.drawMode) STATE.drawMode = { ...STATE.drawMode, ...parsed.drawMode };
+    }
+  } catch(e) { console.warn('loadState error:', e); }
+}
+// Debounced saveState to reduce localStorage writes
+let _saveTimer = null;
+function saveState() {
+  clearTimeout(_saveTimer);
+  _saveTimer = setTimeout(() => {
+    try {
+      localStorage.setItem('jsme_lottery_v6', JSON.stringify({
+        data: STATE.data,
+        muted: STATE.muted,
+        sightCount: STATE.sightCount,
+        sightRepeatable: STATE.sightRepeatable,
+        drawMode: STATE.drawMode
+      }));
+    } catch(e) { console.warn('saveState error:', e); }
+  }, 200);
+}
+
+// Row model
+function makeEduRow(name, ip1, ip2, vp1, vp2) {
+  return {
+    name: name || '',
+    ip1: ip1 || '', ip2: ip2 || '',
+    vp1: vp1 || '', vp2: vp2 || '',
+    order: null, ipResult: null, vpResult: null
+  };
+}
+function makePerfRow(name, p1, p2, perfType) {
+  return {
+    name: name || '',
+    perfType: perfType || 'instrumental',
+    p1: p1 || '', p2: p2 || '',
+    order: null, result: null
+  };
+}
+function makeSightRow(name) {
+  return {
+    name: name || '',
+    order: null, sightResult: null
+  };
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+// 快速导入姓名：粘贴名字→选模块→填入
+function quickImportNames(module) {
+  const text = document.getElementById('quick-name-input').value.trim();
+  if (!text) { toast('请先输入姓名'); return; }
+  const names = text.split(/\n/).map(s => s.trim()).filter(s => s);
+  if (names.length === 0) { toast('未识别到姓名'); return; }
+  
+  // 清空目标模块旧数据，填入新姓名
+  STATE.data[module] = names.map(name => {
+    if (module === 'edu') return makeEduRow(name);
+    if (module === 'perf') return makePerfRow(name);
+    return makeSightRow(name);
+  });
+  saveState();
+  
+  const label = module === 'edu' ? '音乐教育' : module === 'perf' ? '音乐表演' : '视唱';
+  toast(`✅ ${label}已导入 ${names.length} 人`);
+}
+
+function navTo(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById('page-' + page);
+  if (target) target.classList.add('active');
+  STATE.currentPage = page;
+  if (page === 'edu') renderEdu();
+  else if (page === 'perf') renderPerf();
+  else if (page === 'sight') {
+    document.getElementById('sightCount').value = STATE.sightCount;
+    updateSightRepeatBtn();
+    // Sync mode selector
+    const sightMode = STATE.drawMode.sight || 'order-first';
+    document.querySelectorAll('#modeSelector-sight .mode-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mode === sightMode);
+    });
+    renderSight();
+  }
+  else if (page === 'history') renderHistory();
+  window.scrollTo(0, 0);
+}
+
+// ============================================================
+// RENDER: Music Education
+// ============================================================
+function ensureMinRows(module) {
+  if (STATE.data[module].length === 0) {
+    for (let i = 0; i < 3; i++) {
+      if (module === 'edu') STATE.data[module].push(makeEduRow(''));
+      else if (module === 'perf') STATE.data[module].push(makePerfRow(''));
+      else STATE.data[module].push(makeSightRow(''));
+    }
+  }
+}
+
+function renderEdu() {
+  ensureMinRows('edu');
+  const mode = STATE.drawMode.edu || 'order-first';
+  document.querySelectorAll('#modeSelector-edu .mode-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.mode === mode);
+  });
+
+  const data = STATE.data.edu;
+  const tbody = document.querySelector('#table-edu tbody');
+  let html = '';
+  const hasOrder = data.some(r => r.order != null);
+  const sortedData = hasOrder
+    ? [...data].map((r, origIdx) => ({ row: r, origIdx })).sort((a, b) => {
+        const ao = a.row.order != null ? a.row.order : 9999;
+        const bo = b.row.order != null ? b.row.order : 9999;
+        if (ao !== bo) return ao - bo;
+        return a.origIdx - b.origIdx;
+      })
+    : data.map((r, origIdx) => ({ row: r, origIdx }));
+  sortedData.forEach((item, displayIdx) => {
+    const row = item.row;
+    const idx = item.origIdx;
+    html += `<tr id="edu-row-${idx}" class="${row.ipResult || row.vpResult ? 'row-highlight' : ''}">
+      <td><input type="checkbox" class="row-checkbox" data-module="edu" data-idx="${idx}" onclick="toggleRowCheck('edu',${idx},this)"></td>
+      <td><input class="order-input" value="${row.order != null ? row.order : ''}" readonly title="出场顺序"></td>
+      <td>${displayIdx + 1}</td>
+      <td><input value="${escHtml(row.name)}" data-col="name" data-idx="${idx}" oninput="onCellChange('edu',${idx},'name',this.value)" placeholder="输入姓名"></td>
+      <td><input value="${escHtml(row.ip1)}" data-col="ip1" data-idx="${idx}" oninput="onCellChange('edu',${idx},'ip1',this.value)" placeholder="器乐曲目1"></td>
+      <td><input value="${escHtml(row.ip2)}" data-col="ip2" data-idx="${idx}" oninput="onCellChange('edu',${idx},'ip2',this.value)" placeholder="器乐曲目2"></td>
+      <td><input value="${escHtml(row.vp1)}" data-col="vp1" data-idx="${idx}" oninput="onCellChange('edu',${idx},'vp1',this.value)" placeholder="声乐曲目1"></td>
+      <td><input value="${escHtml(row.vp2)}" data-col="vp2" data-idx="${idx}" oninput="onCellChange('edu',${idx},'vp2',this.value)" placeholder="声乐曲目2"></td>
+      <td>${renderEduResultCell(row, 'ip')}</td>
+      <td>${renderEduResultCell(row, 'vp')}</td>
+      <td>${renderEduOpCell(row, idx, mode)}</td>
+    </tr>`;
+  });
+  tbody.innerHTML = html;
+  updateActionButtons('edu');
+  updateMuteBtn('edu');
+}
+
+function renderEduResultCell(row, type) {
+  const result = type === 'ip' ? row.ipResult : row.vpResult;
+  const hasPieces = type === 'ip' ? (row.ip1 || row.ip2) : (row.vp1 || row.vp2);
+  const colorClass = type === 'ip' ? 'gold' : 'pink';
+  const label = type === 'ip' ? '🎻 ' : '🎤 ';
+  if (result) {
+    return `<span class="result-cell ${colorClass}">${label}${escHtml(result)}</span>`;
+  } else if (!hasPieces) {
+    return `<span class="result-cell placeholder">—</span>`;
+  } else {
+    return `<span class="result-cell placeholder">未抽</span>`;
+  }
+}
+
+function renderEduOpCell(row, idx, mode) {
+  const data = STATE.data.edu;
+  const anyOrder = data.some(r => r.order != null);
+
+  const hasIP = row.ip1 || row.ip2;
+  const hasVP = row.vp1 || row.vp2;
+  const needIP = hasIP && row.ipResult == null;
+  const needVP = hasVP && row.vpResult == null;
+  const doneIP = hasIP && !needIP;
+  const doneVP = hasVP && !needVP;
+
+  // Build buttons based on state
+  let btns = '';
+  const showDraw = (mode === 'order-first') ? (row.order != null) : (mode === 'pieces-first' || mode === 'combined' || row.order != null);
+
+  if (mode === 'order-first' && row.order == null) {
+    return `<span class="result-badge pending">先抽顺序</span>`;
+  }
+  if (mode === 'combined' && row.order == null) {
+    return `<span class="result-badge pending">点击"全部抽"</span>`;
+  }
+
+  // Has order (or pieces-first mode where we can draw pieces without order)
+  if (hasIP) {
+    if (needIP) btns += `<button class="btn btn-xs btn-primary" onclick="drawOne('edu',${idx},'ip')" style="margin:1px">🎻抽器乐</button> `;
+    else btns += `<button class="btn btn-xs btn-outline" onclick="redrawOne('edu',${idx},'ip')" style="margin:1px" title="重新抽器乐">🔄重抽🎻</button> `;
+  }
+  if (hasVP) {
+    if (needVP) btns += `<button class="btn btn-xs btn-pink" onclick="drawOne('edu',${idx},'vp')" style="margin:1px">🎤抽声乐</button> `;
+    else btns += `<button class="btn btn-xs btn-outline" onclick="redrawOne('edu',${idx},'vp')" style="margin:1px" title="重新抽声乐">🔄重抽🎤</button> `;
+  }
+  if (!hasIP && !hasVP) btns += `<span style="color:var(--text-dim);font-size:0.78rem">无曲目</span>`;
+  return btns;
+}
+
+// ============================================================
+// RENDER: Music Performance (MERGED table with type column)
+// ============================================================
+function renderPerf() {
+  ensureMinRows('perf');
+  const mode = STATE.drawMode.perf || 'order-first';
+  document.querySelectorAll('#modeSelector-perf .mode-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.mode === mode);
+  });
+
+  const data = STATE.data.perf;
+  const tbody = document.querySelector('#table-perf tbody');
+  let html = '';
+  const hasOrderPerf = data.some(r => r.order != null);
+  const sortedDataPerf = hasOrderPerf
+    ? [...data].map((r, origIdx) => ({ row: r, origIdx })).sort((a, b) => {
+        const ao = a.row.order != null ? a.row.order : 9999;
+        const bo = b.row.order != null ? b.row.order : 9999;
+        if (ao !== bo) return ao - bo;
+        return a.origIdx - b.origIdx;
+      })
+    : data.map((r, origIdx) => ({ row: r, origIdx }));
+  sortedDataPerf.forEach((item, displayIdx) => {
+    const row = item.row;
+    const idx = item.origIdx;
+    const typeLabel = row.perfType === 'vocal' ? '声乐' : '器乐';
+    const typeClass = row.perfType === 'vocal' ? 'type-vocal' : 'type-instrumental';
+    html += `<tr id="perf-row-${idx}" class="${row.result ? 'row-highlight' : ''}">
+      <td><input type="checkbox" class="row-checkbox" data-module="perf" data-idx="${idx}" onclick="toggleRowCheck('perf',${idx},this)"></td>
+      <td><input class="order-input" value="${row.order != null ? row.order : ''}" readonly></td>
+      <td>${displayIdx + 1}</td>
+      <td>
+        <select class="perf-type-select ${typeClass}" onchange="onPerfTypeChange(${idx}, this.value)">
+          <option value="instrumental" ${row.perfType === 'instrumental' ? 'selected' : ''}>🎻 器乐</option>
+          <option value="vocal" ${row.perfType === 'vocal' ? 'selected' : ''}>🎤 声乐</option>
+        </select>
+      </td>
+      <td><input value="${escHtml(row.name)}" oninput="onCellChange('perf',${idx},'name',this.value)" placeholder="输入姓名"></td>
+      <td><input value="${escHtml(row.p1)}" oninput="onCellChange('perf',${idx},'p1',this.value)" placeholder="${typeLabel}曲目1"></td>
+      <td><input value="${escHtml(row.p2)}" oninput="onCellChange('perf',${idx},'p2',this.value)" placeholder="${typeLabel}曲目2"></td>
+      <td>${renderPerfResultCell(row)}</td>
+      <td>${renderPerfOpCell(row, idx, mode)}</td>
+    </tr>`;
+  });
+  tbody.innerHTML = html;
+  updateActionButtons('perf');
+  updateMuteBtn('perf');
+}
+
+function onPerfTypeChange(idx, value) {
+  STATE.data.perf[idx].perfType = value;
+  saveState();
+  renderPerf();
+}
+
+function renderPerfResultCell(row) {
+  const hasPieces = row.p1 || row.p2;
+  if (row.result) {
+    const colorClass = row.perfType === 'vocal' ? 'pink' : 'gold';
+    const label = row.perfType === 'vocal' ? '🎤 ' : '🎻 ';
+    return `<span class="result-cell ${colorClass}">${label}${escHtml(row.result)}</span>`;
+  } else if (!hasPieces) {
+    return `<span class="result-cell placeholder">—</span>`;
+  } else {
+    return `<span class="result-cell placeholder">未抽</span>`;
+  }
+}
+
+function renderPerfOpCell(row, idx, mode) {
+  const data = STATE.data.perf;
+  const anyOrder = data.some(r => r.order != null);
+  const hasPieces = row.p1 || row.p2;
+  const needPiece = hasPieces && row.result == null;
+
+  if (mode === 'order-first' && row.order == null) {
+    return `<span class="result-badge pending">先抽顺序</span>`;
+  }
+  if (mode === 'combined' && row.order == null) {
+    return `<span class="result-badge pending">点击"全部抽"</span>`;
+  }
+
+  let btns = '';
+  if (hasPieces) {
+    if (needPiece) btns += `<button class="btn btn-xs btn-pink" onclick="drawOnePerf(${idx})" style="margin:1px">🎲抽曲目</button> `;
+    else btns += `<button class="btn btn-xs btn-outline" onclick="redrawOnePerf(${idx})" style="margin:1px" title="重新抽曲目">🔄重抽</button> `;
+  } else {
+    btns += `<span style="color:var(--text-dim);font-size:0.78rem">无曲目</span> `;
+  }
+  return btns;
+}
+
+// ============================================================
+// RENDER: Sight-Singing
+// ============================================================
+function renderSight() {
+  ensureMinRows('sight');
+  const tbody = document.querySelector('#table-sight tbody');
+  let html = '';
+  const sightData = STATE.data.sight;
+  const hasOrderSight = sightData.some(r => r.order != null);
+  const sortedSight = hasOrderSight
+    ? [...sightData].map((r, origIdx) => ({ row: r, origIdx })).sort((a, b) => {
+        const ao = a.row.order != null ? a.row.order : 9999;
+        const bo = b.row.order != null ? b.row.order : 9999;
+        if (ao !== bo) return ao - bo;
+        return a.origIdx - b.origIdx;
+      })
+    : sightData.map((r, origIdx) => ({ row: r, origIdx }));
+  sortedSight.forEach((item, displayIdx) => {
+    const row = item.row;
+    const idx = item.origIdx;
+    html += `<tr id="sight-row-${idx}" class="${row.sightResult ? 'row-highlight' : ''}">
+      <td><input type="checkbox" class="row-checkbox" data-module="sight" data-idx="${idx}" onclick="toggleRowCheck('sight',${idx},this)"></td>
+      <td><input class="order-input" value="${row.order != null ? row.order : ''}" readonly></td>
+      <td>${displayIdx + 1}</td>
+      <td><input value="${escHtml(row.name)}" oninput="onCellChange('sight',${idx},'name',this.value)" placeholder="输入姓名"></td>
+      <td>
+        <span class="result-cell ${row.sightResult ? 'cyan' : 'placeholder'}">${row.sightResult ? '🎼 第' + row.sightResult + '条' : '未抽'}</span>
+      </td>
+      <td>
+        ${row.sightResult != null ? `<button class="btn btn-xs btn-outline" onclick="redrawOneSight(${idx})" style="margin:1px" title="重新抽视唱">🔄重抽</button>` : (row.order != null ? `<button class="btn btn-xs btn-cyan" onclick="drawOneSight(${idx})" style="margin:1px">🎼抽视唱</button>` : `<span class="result-badge pending">请先抽出场顺序</span>`)}
+      </td>
+    </tr>`;
+  });
+  tbody.innerHTML = html;
+  updateActionButtons('sight');
+  updateMuteBtn('sight');
+}
+
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ============================================================
+// CELL CHANGE
+// ============================================================
+function onCellChange(module, idx, col, value) {
+  if (module === 'edu') {
+    STATE.data.edu[idx][col] = value;
+  } else if (module === 'perf') {
+    STATE.data.perf[idx][col] = value;
+  } else if (module === 'sight') {
+    STATE.data.sight[idx][col] = value;
+  }
+  saveState();
+}
+
+// ============================================================
+// ADD / DELETE ROW
+// ============================================================
+function addRow(module) {
+  if (module === 'edu') STATE.data.edu.push(makeEduRow(''));
+  else if (module === 'perf') STATE.data.perf.push(makePerfRow(''));
+  else STATE.data.sight.push(makeSightRow(''));
+  saveState();
+  if (module === 'edu') renderEdu();
+  else if (module === 'perf') renderPerf();
+  else renderSight();
+  setTimeout(() => {
+    const tbody = document.querySelector(`#table-${module} tbody`);
+    if (tbody) tbody.lastElementChild?.scrollIntoView({ behavior: 'smooth' });
+  }, 100);
+}
+function deleteSelectedRows(module) {
+  const checkboxes = document.querySelectorAll(`input[data-module="${module}"][data-idx]:checked`);
+  if (checkboxes.length === 0) { toast('请先勾选要删除的行'); return; }
+  const indices = Array.from(checkboxes).map(cb => parseInt(cb.dataset.idx)).sort((a, b) => b - a);
+  indices.forEach(idx => STATE.data[module].splice(idx, 1));
+  saveState();
+  if (module === 'edu') renderEdu();
+  else if (module === 'perf') renderPerf();
+  else renderSight();
+  toast(`已删除 ${indices.length} 行`);
+}
+
+function toggleRowCheck(module, idx, el) {
+  const checkboxes = document.querySelectorAll(`input[data-module="${module}"][data-idx]`);
+  const all = document.getElementById(`selectAll-${module}`);
+  if (all) {
+    all.checked = Array.from(checkboxes).every(cb => cb.checked);
+  }
+}
+
+function toggleSelectAll(module) {
+  const all = document.getElementById(`selectAll-${module}`);
+  const checkboxes = document.querySelectorAll(`input[data-module="${module}"][data-idx]`);
+  checkboxes.forEach(cb => cb.checked = all.checked);
+}
+
+// ============================================================
+// DRAW MODE
+// ============================================================
+function setDrawMode(module, mode) {
+  STATE.drawMode[module] = mode;
+  document.querySelectorAll(`#modeSelector-${module} .mode-btn`).forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.mode === mode);
+  });
+  saveState();
+  if (module === 'edu') renderEdu();
+  else if (module === 'perf') renderPerf();
+  else renderSight();
+}
+
+function updateActionButtons(module) {
+  const container = document.getElementById('actionBtns-' + module);
+  if (!container) return;
+  container.innerHTML = getMainButtonHtml(module);
+}
+
+function getMainButtonHtml(module) {
+  const mode = STATE.drawMode[module] || 'order-first';
+  const data = STATE.data[module];
+
+  if (module === 'edu') {
+    const anyOrder = data.some(r => r.order != null);
+    const named = data.filter(r => r.name && r.name.trim());
+    // Check if all pieces for existing pieces are done
+    const allPiecesDone = named.length > 0 && named.every(r => {
+      const ipDone = (!r.ip1 && !r.ip2) ? true : r.ipResult != null;
+      const vpDone = (!r.vp1 && !r.vp2) ? true : r.vpResult != null;
+      return ipDone && vpDone;
+    });
+    const hasAnyIP = data.some(r => r.ip1 || r.ip2);
+    const hasAnyVP = data.some(r => r.vp1 || r.vp2);
+
+    if (mode === 'order-first') {
+      if (!anyOrder) return `<button class="btn btn-primary" onclick="drawOrder('edu')">🎲 抽出场顺序</button>`;
+      // After order is drawn, show batch buttons
+      let btns = '';
+      if (hasAnyIP) btns += `<button class="btn btn-primary btn-sm" onclick="drawPiecesEduAll('ip')">🎻 一键抽器乐</button> `;
+      if (hasAnyVP) btns += `<button class="btn btn-pink btn-sm" onclick="drawPiecesEduAll('vp')">🎤 一键抽声乐</button> `;
+      btns += `<button class="btn btn-gold btn-sm" onclick="drawPiecesEduAll()">🎲 一键全抽</button>`;
+      return `<div style="display:flex;gap:6px;flex-wrap:wrap">${btns}</div>`;
+    }
+    if (mode === 'pieces-first') {
+      const needPieces = named.some(r =>
+        ((r.ip1 || r.ip2) && r.ipResult == null) || ((r.vp1 || r.vp2) && r.vpResult == null)
+      );
+      if (allPiecesDone && !needPieces) {
+        if (!anyOrder) return `<button class="btn btn-primary" onclick="drawOrder('edu')">🎲 抽出场顺序</button>`;
+        return '<span style="color:var(--success)">✅ 抽签完成</span>';
+      }
+      if (needPieces) {
+        let btns = '';
+        if (data.some(r => (r.ip1 || r.ip2) && r.ipResult == null))
+          btns += `<button class="btn btn-primary btn-sm" onclick="drawPiecesEduAll('ip')">🎻 一键抽器乐</button> `;
+        if (data.some(r => (r.vp1 || r.vp2) && r.vpResult == null))
+          btns += `<button class="btn btn-pink btn-sm" onclick="drawPiecesEduAll('vp')">🎤 一键抽声乐</button> `;
+        btns += `<button class="btn btn-gold btn-sm" onclick="drawPiecesEduAll()">🎲 一键全抽</button>`;
+        return `<div style="display:flex;gap:6px;flex-wrap:wrap">${btns}</div>`;
+      }
+      return '';
+    }
+    if (mode === 'combined') {
+      return `<button class="btn btn-gold" onclick="drawCombined('edu')">✨ 一键全抽（顺序 + 曲目）</button>`;
+    }
+  }
+
+  if (module === 'sight') {
+    const anyOrder = data.some(r => r.order != null);
+    const named = data.filter(r => r.name && r.name.trim());
+    const allSightDone = named.length > 0 && named.every(r => r.sightResult != null);
+    const needSight = named.some(r => r.sightResult == null);
+
+    if (mode === 'combined') {
+      return `<button class="btn btn-gold" onclick="drawCombinedSight()">✨ 一键全抽（顺序 + 视唱）</button>`;
+    }
+    if (mode === 'pieces-first') {
+      if (allSightDone && !needSight) {
+        if (!anyOrder) return `<button class="btn btn-primary" onclick="drawOrder('sight')">🎲 抽出场顺序</button>`;
+        return '<span style="color:var(--success)">✅ 抽签完成</span>';
+      }
+      if (needSight) {
+        return `<button class="btn btn-cyan" onclick="drawAllSightNoOrder()">🎵 一键抽视唱</button>`;
+      }
+      return '';
+    }
+    // order-first
+    if (!anyOrder) {
+      return `<button class="btn btn-primary" onclick="drawOrder('sight')">🎲 抽出场顺序</button>`;
+    }
+    if (needSight) {
+      return `<button class="btn btn-cyan btn-sm" onclick="drawAllSight()">✨ 一键抽视唱</button>`;
+    }
+    return '<span style="color:var(--success)">✅ 抽签完成</span>';
+  }
+
+  if (module === 'perf') {
+    const anyOrder = data.some(r => r.order != null);
+    const named = data.filter(r => r.name && r.name.trim());
+    const allPiecesDone = named.length > 0 && named.every(r =>
+      !r.p1 && !r.p2 ? true : r.result != null
+    );
+    const needPieces = named.some(r => (r.p1 || r.p2) && r.result == null);
+
+    if (mode === 'order-first') {
+      if (!anyOrder) return `<button class="btn btn-primary" onclick="drawOrder('perf')">🎲 抽出场顺序</button>`;
+      if (needPieces) {
+        return `<div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-pink btn-sm" onclick="drawPiecesPerfAll()">🎲 一键抽所有人曲目</button>
+        </div>`;
+      }
+      return '<span style="color:var(--success)">✅ 抽签完成</span>';
+    }
+    if (mode === 'pieces-first') {
+      if (allPiecesDone) {
+        if (!anyOrder) return `<button class="btn btn-primary" onclick="drawOrder('perf')">🎲 抽出场顺序</button>`;
+        return '<span style="color:var(--success)">✅ 抽签完成</span>';
+      }
+      if (needPieces) {
+        return `<button class="btn btn-pink" onclick="drawPiecesPerfAll()">🎲 一键抽所有人曲目</button>`;
+      }
+      return '';
+    }
+    if (mode === 'combined') {
+      return `<button class="btn btn-gold" onclick="drawCombined('perf')">✨ 一键全抽（顺序 + 曲目）</button>`;
+    }
+  }
+
+  return '';
+}
+
+// ============================================================
+// FISHER-YATES SHUFFLE
+// ============================================================
+function fisherYates(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ============================================================
+// DRAW ORDER (animated)
+// ============================================================
+function drawOrder(module) {
+  const data = STATE.data[module];
+  const namedRows = data.filter(r => r.name && r.name.trim());
+  if (namedRows.length === 0) { toast('请先录入学生姓名'); return; }
+
+  // In pieces-first mode, check if pieces are drawn
+  if (module === 'edu' && STATE.drawMode.edu === 'pieces-first') {
+    const missingPieces = namedRows.filter(r =>
+      ((r.ip1 || r.ip2) && r.ipResult == null) || ((r.vp1 || r.vp2) && r.vpResult == null)
+    );
+    if (missingPieces.length > 0) {
+      toast('请先完成所有学生的曲目抽签，再抽出场顺序');
+      return;
+    }
+  }
+  if (module === 'perf' && STATE.drawMode.perf === 'pieces-first') {
+    const missingPieces = namedRows.filter(r => (r.p1 || r.p2) && r.result == null);
+    if (missingPieces.length > 0) {
+      toast('请先完成所有学生的曲目抽签，再抽出场顺序');
+      return;
+    }
+  }
+  if (module === 'sight' && STATE.drawMode.sight === 'pieces-first') {
+    const missingSight = namedRows.filter(r => r.sightResult == null);
+    if (missingSight.length > 0) {
+      toast('请先完成所有学生的视唱抽签，再抽出场顺序');
+      return;
+    }
+  }
+
+  drawOrderAnimated(module, data, () => {
+    autoSaveHistory(module);
+    if (module === 'edu') renderEdu();
+    else if (module === 'perf') renderPerf();
+    else renderSight();
+  });
+}
+
+function drawOrderAnimated(module, data, callback) {
+  const overlay = document.getElementById('lotteryOverlay');
+  const rollingEl = document.getElementById('lotteryRolling');
+  const labelEl = document.getElementById('lotteryLabel');
+
+  const indices = data.map((_, i) => i);
+  const shuffled = fisherYates(indices);
+
+  overlay.classList.add('active');
+  rollingEl.classList.remove('gold');
+  labelEl.textContent = '正在抽出场顺序...';
+
+  let tick = 0;
+  const totalTicks = 30;
+  let timer;
+
+  function animate() {
+    if (tick < totalTicks) {
+      const rndIdx = shuffled[Math.floor(Math.random() * shuffled.length)];
+      const name = data[rndIdx].name || '(空)';
+      rollingEl.textContent = (tick + 1) + '  ' + name;
+      playTick(module);
+      tick++;
+      const delay = 60 + (tick / totalTicks) * 200;
+      timer = setTimeout(animate, delay);
+    } else {
+      playDing(module);
+      rollingEl.classList.add('gold');
+      rollingEl.textContent = '✅ 完成！';
+      labelEl.textContent = '出场顺序已生成';
+      setTimeout(() => {
+        overlay.classList.remove('active');
+        shuffled.forEach((origIdx, orderIdx) => {
+          data[origIdx].order = orderIdx + 1;
+        });
+        saveState();
+        if (callback) callback();
+      }, 1200);
+    }
+  }
+  animate();
+}
+
+// ============================================================
+// DRAW ONE (EDU: ip or vp)
+// ============================================================
+// Redraw single student's result (clear and redraw)
+function redrawOne(module, idx, type) {
+  const row = STATE.data[module][idx];
+  if (type === 'ip') row.ipResult = null;
+  else if (type === 'vp') row.vpResult = null;
+  saveState();
+  drawOne(module, idx, type);
+}
+
+function redrawOnePerf(idx) {
+  const row = STATE.data.perf[idx];
+  row.result = null;
+  saveState();
+  drawOnePerf(idx);
+}
+
+function redrawOneSight(idx) {
+  const row = STATE.data.sight[idx];
+  row.sightResult = null;
+  saveState();
+  renderSight();
+  drawOneSight(idx);
+}
+
+function drawOne(module, idx, type) {
+  const row = STATE.data[module][idx];
+  const overlay = document.getElementById('lotteryOverlay');
+  const rollingEl = document.getElementById('lotteryRolling');
+  const labelEl = document.getElementById('lotteryLabel');
+
+  let options;
+  if (type === 'ip') {
+    options = [row.ip1, row.ip2].filter(Boolean);
+    if (options.length === 0) { toast('请先录入器乐曲目'); return; }
+  } else {
+    options = [row.vp1, row.vp2].filter(Boolean);
+    if (options.length === 0) { toast('请先录声乐曲目'); return; }
+  }
+
+  overlay.classList.add('active');
+  rollingEl.classList.remove('gold');
+  const typeLabel = type === 'ip' ? '器乐' : '声乐';
+  labelEl.textContent = `${row.name} · ${typeLabel}抽签`;
+
+  let tick = 0;
+  const totalTicks = 22;
+  let timer;
+
+  function animate() {
+    if (tick < totalTicks) {
+      const rnd = options[Math.floor(Math.random() * options.length)];
+      rollingEl.textContent = rnd;
+      playTick(module);
+      tick++;
+      const delay = 50 + (tick / totalTicks) * 250;
+      timer = setTimeout(animate, delay);
+    } else {
+      const result = options[Math.floor(Math.random() * options.length)];
+      playDing(module);
+      rollingEl.classList.add('gold');
+      rollingEl.textContent = result;
+      labelEl.textContent = `${row.name} · ${typeLabel}：${result}`;
+      setTimeout(() => {
+        overlay.classList.remove('active');
+        if (type === 'ip') row.ipResult = result;
+        else row.vpResult = result;
+        saveState();
+        if (module === 'edu') {
+          renderEdu();
+          highlightRow('edu', idx);
+        }
+      }, 1200);
+    }
+  }
+  animate();
+}
+
+function drawOnePerf(idx) {
+  const row = STATE.data.perf[idx];
+  const options = [row.p1, row.p2].filter(Boolean);
+  if (options.length === 0) { toast('请先录入曲目'); return; }
+
+  const overlay = document.getElementById('lotteryOverlay');
+  const rollingEl = document.getElementById('lotteryRolling');
+  const labelEl = document.getElementById('lotteryLabel');
+  overlay.classList.add('active');
+  rollingEl.classList.remove('gold');
+  const typeLabel = row.perfType === 'vocal' ? '声乐' : '器乐';
+  labelEl.textContent = `${row.name} · ${typeLabel}抽签`;
+
+  let tick = 0;
+  const totalTicks = 22;
+  let timer;
+
+  function animate() {
+    if (tick < totalTicks) {
+      rollingEl.textContent = options[Math.floor(Math.random() * options.length)];
+      playTick('perf');
+      tick++;
+      const delay = 50 + (tick / totalTicks) * 250;
+      timer = setTimeout(animate, delay);
+    } else {
+      const result = options[Math.floor(Math.random() * options.length)];
+      playDing('perf');
+      rollingEl.classList.add('gold');
+      rollingEl.textContent = result;
+      labelEl.textContent = `${row.name}：${result}`;
+      setTimeout(() => {
+        overlay.classList.remove('active');
+        row.result = result;
+        saveState();
+        renderPerf();
+        highlightRow('perf', idx);
+      }, 1200);
+    }
+  }
+  animate();
+}
+
+function drawOneSight(idx) {
+  const row = STATE.data.sight[idx];
+  const maxCount = STATE.sightCount;
+  const repeatable = STATE.sightRepeatable;
+
+  const overlay = document.getElementById('lotteryOverlay');
+  const rollingEl = document.getElementById('lotteryRolling');
+  const labelEl = document.getElementById('lotteryLabel');
+  overlay.classList.add('active');
+  rollingEl.classList.remove('gold');
+  labelEl.textContent = `${row.name} · 视唱抽签`;
+
+  let tick = 0;
+  const totalTicks = 22;
+  let timer;
+
+  function animate() {
+    if (tick < totalTicks) {
+      const rnd = Math.floor(Math.random() * maxCount) + 1;
+      rollingEl.textContent = '第 ' + rnd + ' 条';
+      playTick('sight');
+      tick++;
+      const delay = 50 + (tick / totalTicks) * 250;
+      timer = setTimeout(animate, delay);
+    } else {
+      let result;
+      if (!repeatable) {
+        const used = new Set(STATE.data.sight.filter(r => r.sightResult != null && r !== row).map(r => r.sightResult));
+        const available = [];
+        for (let i = 1; i <= maxCount; i++) {
+          if (!used.has(i)) available.push(i);
+        }
+        if (available.length === 0) { toast('所有视唱条目已分配完毕'); overlay.classList.remove('active'); return; }
+        result = available[Math.floor(Math.random() * available.length)];
+      } else {
+        result = Math.floor(Math.random() * maxCount) + 1;
+      }
+      playDing('sight');
+      rollingEl.classList.add('gold');
+      rollingEl.textContent = '第 ' + result + ' 条';
+      labelEl.textContent = `${row.name}：第 ${result} 条视唱`;
+      setTimeout(() => {
+        overlay.classList.remove('active');
+        row.sightResult = result;
+        saveState();
+        renderSight();
+        highlightRow('sight', idx);
+      }, 1200);
+    }
+  }
+  animate();
+}
+
+// ============================================================
+// DRAW PIECES (EDU - all students)
+// ============================================================
+function drawPiecesEduAll(subType) {
+  const data = STATE.data.edu;
+  const named = data.filter(r => r.name && r.name.trim());
+  if (named.length === 0) { toast('请先录入学生姓名'); return; }
+
+  // In order-first mode, check if order has been drawn
+  if (STATE.drawMode.edu === 'order-first') {
+    const anyOrder = data.some(r => r.order != null);
+    if (!anyOrder) { toast('请先抽出场顺序'); return; }
+  }
+
+  const targets = [];
+  named.forEach(row => {
+    if (!subType || subType === 'ip') {
+      if (row.ip1 || row.ip2) targets.push({ row, type: 'ip' });
+    }
+    if (!subType || subType === 'vp') {
+      if (row.vp1 || row.vp2) targets.push({ row, type: 'vp' });
+    }
+  });
+  if (targets.length === 0) { toast('没有可抽的曲目'); return; }
+
+  const overlay = document.getElementById('lotteryOverlay');
+  const rollingEl = document.getElementById('lotteryRolling');
+  const labelEl = document.getElementById('lotteryLabel');
+  overlay.classList.add('active');
+  rollingEl.classList.remove('gold');
+  const labelText = subType === 'ip' ? '正在抽取器乐曲目...' : subType === 'vp' ? '正在抽声乐曲目...' : '正在抽取所有曲目...';
+  labelEl.textContent = labelText;
+
+  let tick = 0;
+  const totalTicks = 35;
+  let timer;
+
+  function animate() {
+    if (tick < totalTicks) {
+      const t = targets[Math.floor(Math.random() * targets.length)];
+      const opts = t.type === 'ip' ? [t.row.ip1, t.row.ip2].filter(Boolean) : [t.row.vp1, t.row.vp2].filter(Boolean);
+      rollingEl.textContent = opts[Math.floor(Math.random() * opts.length)];
+      playTick('edu');
+      tick++;
+      const delay = 40 + (tick / totalTicks) * 180;
+      timer = setTimeout(animate, delay);
+    } else {
+      playDing('edu');
+      rollingEl.classList.add('gold');
+      rollingEl.textContent = '✅ 完成！';
+      labelEl.textContent = '曲目抽签完成';
+
+      targets.forEach(t => {
+        const opts = t.type === 'ip'
+          ? [t.row.ip1, t.row.ip2].filter(Boolean)
+          : [t.row.vp1, t.row.vp2].filter(Boolean);
+        if (t.type === 'ip') t.row.ipResult = opts[Math.floor(Math.random() * opts.length)];
+        else t.row.vpResult = opts[Math.floor(Math.random() * opts.length)];
+      });
+
+      setTimeout(() => {
+        overlay.classList.remove('active');
+        saveState();
+        renderEdu();
+        autoSaveHistory('edu');
+        toast('曲目抽签完成！');
+      }, 1200);
+    }
+  }
+  animate();
+}
+
+function drawPiecesPerfAll() {
+  const data = STATE.data.perf;
+  const named = data.filter(r => r.name && r.name.trim());
+  if (named.length === 0) { toast('请先录入学生姓名'); return; }
+
+  // In order-first mode, check if order has been drawn
+  if (STATE.drawMode.perf === 'order-first') {
+    const anyOrder = data.some(r => r.order != null);
+    if (!anyOrder) { toast('请先抽出场顺序'); return; }
+  }
+
+  const targets = named.filter(r => r.p1 || r.p2);
+  if (targets.length === 0) { toast('没有可抽的曲目'); return; }
+
+  const overlay = document.getElementById('lotteryOverlay');
+  const rollingEl = document.getElementById('lotteryRolling');
+  const labelEl = document.getElementById('lotteryLabel');
+  overlay.classList.add('active');
+  rollingEl.classList.remove('gold');
+  labelEl.textContent = '正在抽取曲目...';
+
+  let tick = 0;
+  const totalTicks = 30;
+  let timer;
+
+  function animate() {
+    if (tick < totalTicks) {
+      const t = targets[Math.floor(Math.random() * targets.length)];
+      const opts = [t.p1, t.p2].filter(Boolean);
+      rollingEl.textContent = opts[Math.floor(Math.random() * opts.length)];
+      playTick('perf');
+      tick++;
+      const delay = 40 + (tick / totalTicks) * 180;
+      timer = setTimeout(animate, delay);
+    } else {
+      playDing('perf');
+      rollingEl.classList.add('gold');
+      rollingEl.textContent = '✅ 完成！';
+      labelEl.textContent = '曲目抽签完成';
+
+      targets.forEach(t => {
+        const opts = [t.p1, t.p2].filter(Boolean);
+        t.result = opts[Math.floor(Math.random() * opts.length)];
+      });
+
+      setTimeout(() => {
+        overlay.classList.remove('active');
+        saveState();
+        renderPerf();
+        autoSaveHistory('perf');
+        toast('曲目抽签完成！');
+      }, 1200);
+    }
+  }
+  animate();
+}
+
+// ============================================================
+// DRAW COMBINED (order + pieces together)
+// ============================================================
+function drawCombined(module) {
+  const data = STATE.data[module];
+  const named = data.filter(r => r.name && r.name.trim());
+  if (named.length === 0) { toast('请先录入学生姓名'); return; }
+
+  const overlay = document.getElementById('lotteryOverlay');
+  const rollingEl = document.getElementById('lotteryRolling');
+  const labelEl = document.getElementById('lotteryLabel');
+  overlay.classList.add('active');
+  rollingEl.classList.remove('gold');
+  labelEl.textContent = '正在一键全抽...';
+
+  let tick = 0;
+  const totalTicks = 40;
+  let timer;
+
+  function animate() {
+    if (tick < totalTicks) {
+      const rndName = named[Math.floor(Math.random() * named.length)];
+      if (module === 'edu') {
+        const allPieces = [];
+        named.forEach(r => { if (r.ip1) allPieces.push(r.ip1); if (r.ip2) allPieces.push(r.ip2); if (r.vp1) allPieces.push(r.vp1); if (r.vp2) allPieces.push(r.vp2); });
+        rollingEl.textContent = allPieces.length > 0
+          ? allPieces[Math.floor(Math.random() * allPieces.length)]
+          : rndName.name;
+      } else {
+        const allPieces = [];
+        named.forEach(r => { if (r.p1) allPieces.push(r.p1); if (r.p2) allPieces.push(r.p2); });
+        rollingEl.textContent = allPieces.length > 0
+          ? allPieces[Math.floor(Math.random() * allPieces.length)]
+          : rndName.name;
+      }
+      playTick(module);
+      tick++;
+      const delay = 40 + (tick / totalTicks) * 180;
+      timer = setTimeout(animate, delay);
+    } else {
+      playDing(module);
+      rollingEl.classList.add('gold');
+      rollingEl.textContent = '✅ 完成！';
+      labelEl.textContent = '出场顺序 + 曲目已全部生成';
+
+      // Draw order
+      const indices = data.map((_, i) => i);
+      const shuffled = fisherYates(indices);
+      shuffled.forEach((origIdx, orderIdx) => {
+        data[origIdx].order = orderIdx + 1;
+      });
+
+      // Draw pieces
+      if (module === 'edu') {
+        named.forEach(row => {
+          if (row.ip1 || row.ip2) { const opts = [row.ip1, row.ip2].filter(Boolean); row.ipResult = opts[Math.floor(Math.random() * opts.length)]; }
+          if (row.vp1 || row.vp2) { const opts = [row.vp1, row.vp2].filter(Boolean); row.vpResult = opts[Math.floor(Math.random() * opts.length)]; }
+        });
+      } else {
+        named.forEach(row => {
+          if (row.p1 || row.p2) { const opts = [row.p1, row.p2].filter(Boolean); row.result = opts[Math.floor(Math.random() * opts.length)]; }
+        });
+      }
+
+      setTimeout(() => {
+        overlay.classList.remove('active');
+        saveState();
+        autoSaveHistory(module);
+        if (module === 'edu') renderEdu();
+        else renderPerf();
+        toast('一键全抽完成！');
+      }, 1200);
+    }
+  }
+  animate();
+}
+
+// ============================================================
+// DRAW ALL SIGHT
+// ============================================================
+function drawAllSight() {
+  const data = STATE.data.sight;
+  const valid = data.filter(r => r.name && r.name.trim() && r.order != null);
+  if (valid.length === 0) { toast('请先录入姓名并抽出场顺序'); return; }
+
+  const repeatable = STATE.sightRepeatable;
+  const maxCount = STATE.sightCount;
+  const used = new Set();
+
+  valid.forEach((row, i) => {
+    setTimeout(() => {
+      let result;
+      if (!repeatable) {
+        const available = [];
+        for (let j = 1; j <= maxCount; j++) {
+          if (!used.has(j)) available.push(j);
+        }
+        if (available.length === 0) {
+          toast('视唱条目已全部分配完毕');
+          return;
+        }
+        result = available[Math.floor(Math.random() * available.length)];
+        used.add(result);
+      } else {
+        result = Math.floor(Math.random() * maxCount) + 1;
+      }
+      row.sightResult = result;
+      if (i === valid.length - 1) {
+        saveState();
+        renderSight();
+        playDing('sight');
+        toast('全部视唱抽签完成！');
+      }
+    }, i * 150);
+  });
+}
+
+function drawAllSightNoOrder() {
+  const data = STATE.data.sight;
+  const valid = data.filter(r => r.name && r.name.trim());
+  if (valid.length === 0) { toast('请先录入学生姓名'); return; }
+
+  const repeatable = STATE.sightRepeatable;
+  const maxCount = STATE.sightCount;
+  const used = new Set();
+
+  valid.forEach((row, i) => {
+    setTimeout(() => {
+      let result;
+      if (!repeatable) {
+        const available = [];
+        for (let j = 1; j <= maxCount; j++) {
+          if (!used.has(j)) available.push(j);
+        }
+        if (available.length === 0) {
+          toast('视唱条目已全部分配完毕');
+          return;
+        }
+        result = available[Math.floor(Math.random() * available.length)];
+        used.add(result);
+      } else {
+        result = Math.floor(Math.random() * maxCount) + 1;
+      }
+      row.sightResult = result;
+      if (i === valid.length - 1) {
+        saveState();
+        renderSight();
+        playDing('sight');
+        toast('全部视唱抽签完成！');
+      }
+    }, i * 150);
+  });
+}
+
+function drawCombinedSight() {
+  const data = STATE.data.sight;
+  const named = data.filter(r => r.name && r.name.trim());
+  if (named.length === 0) { toast('请先录入学生姓名'); return; }
+
+  const overlay = document.getElementById('lotteryOverlay');
+  const rollingEl = document.getElementById('lotteryRolling');
+  const labelEl = document.getElementById('lotteryLabel');
+  overlay.classList.add('active');
+  rollingEl.classList.remove('gold');
+  labelEl.textContent = '正在一键全抽...';
+
+  let tick = 0;
+  const totalTicks = 40;
+
+  function animate() {
+    if (tick < totalTicks) {
+      const rndName = named[Math.floor(Math.random() * named.length)];
+      const rndNum = Math.floor(Math.random() * STATE.sightCount) + 1;
+      rollingEl.textContent = '第' + rndNum + '条  ' + rndName.name;
+      playTick('sight');
+      tick++;
+      const delay = 40 + (tick / totalTicks) * 180;
+      setTimeout(animate, delay);
+    } else {
+      playDing('sight');
+      rollingEl.classList.add('gold');
+      rollingEl.textContent = '✅ 完成！';
+      labelEl.textContent = '出场顺序 + 视唱已全部生成';
+
+      // Draw order
+      const indices = data.map((_, i) => i);
+      const shuffled = fisherYates(indices);
+      shuffled.forEach((origIdx, orderIdx) => {
+        data[origIdx].order = orderIdx + 1;
+      });
+
+      // Draw sight
+      const repeatable = STATE.sightRepeatable;
+      const maxCount = STATE.sightCount;
+      const used = new Set();
+      named.forEach(row => {
+        let result;
+        if (!repeatable) {
+          const available = [];
+          for (let j = 1; j <= maxCount; j++) { if (!used.has(j)) available.push(j); }
+          if (available.length === 0) { row.sightResult = null; return; }
+          result = available[Math.floor(Math.random() * available.length)];
+          used.add(result);
+        } else {
+          result = Math.floor(Math.random() * maxCount) + 1;
+        }
+        row.sightResult = result;
+      });
+
+      setTimeout(() => {
+        overlay.classList.remove('active');
+        saveState();
+        autoSaveHistory('sight');
+        renderSight();
+        toast('一键全抽完成！');
+      }, 1200);
+    }
+  }
+  animate();
+}
+
+function highlightRow(module, idx) {
+  const row = document.getElementById(`${module}-row-${idx}`);
+  if (row) {
+    row.classList.add('row-highlight');
+    row.style.transition = 'none';
+    row.style.background = 'rgba(245,158,11,0.2)';
+    setTimeout(() => { row.style.transition = 'background 0.5s'; row.style.background = ''; }, 100);
+  }
+}
+
+// ============================================================
+// SIGHT COUNT
+// ============================================================
+function saveSightCount() {
+  const val = parseInt(document.getElementById('sightCount').value) || 20;
+  STATE.sightCount = Math.max(1, Math.min(200, val));
+  document.getElementById('sightCount').value = STATE.sightCount;
+  saveState();
+}
+
+// ============================================================
+// SIGHT REPEATABLE TOGGLE
+// ============================================================
+function toggleSightRepeat() {
+  STATE.sightRepeatable = !STATE.sightRepeatable;
+  updateSightRepeatBtn();
+  saveState();
+  toast(STATE.sightRepeatable ? '已切换为：可重复（每个学生独立抽）' : '已切换为：不重复（条目不可重复分配）');
+}
+function updateSightRepeatBtn() {
+  const btn = document.getElementById('sightRepeatBtn');
+  if (!btn) return;
+  if (STATE.sightRepeatable) {
+    btn.textContent = '🔄 可重复';
+    btn.classList.add('active');
+    btn.title = '可重复：每个学生独立从1~N中随机抽，可能重复';
+  } else {
+    btn.textContent = '🔒 不重复';
+    btn.classList.remove('active');
+    btn.title = '不重复：每个条目只能分配给一个学生';
+  }
+}
+
+// ============================================================
+// CLEAR
+// ============================================================
+function showClearMenu(module) {
+  STATE.currentClearModule = module;
+  document.getElementById('clearModal').classList.add('active');
+}
+function closeClearModal() {
+  document.getElementById('clearModal').classList.remove('active');
+}
+function clearData(type) {
+  const module = STATE.currentClearModule;
+  const data = STATE.data[module];
+  if (type === 'all') {
+    STATE.data[module] = [];
+  } else if (type === 'names') {
+    data.forEach(r => { r.name = ''; });
+  } else if (type === 'pieces') {
+    data.forEach(r => {
+      if (module === 'edu') { r.ip1 = ''; r.ip2 = ''; r.vp1 = ''; r.vp2 = ''; }
+      else if (module === 'perf') { r.p1 = ''; r.p2 = ''; }
+    });
+  } else if (type === 'results') {
+    data.forEach(r => {
+      r.order = null;
+      if (module === 'edu') { r.ipResult = null; r.vpResult = null; }
+      else if (module === 'perf') { r.result = null; }
+      else { r.sightResult = null; }
+    });
+  }
+  saveState();
+  closeClearModal();
+  if (module === 'edu') renderEdu();
+  else if (module === 'perf') renderPerf();
+  else renderSight();
+  toast('已清空');
+}
+
+// ============================================================
+// EXPORT CSV
+// ============================================================
+function exportCSV(module) {
+  const data = STATE.data[module];
+  const named = data.filter(r => r.name && r.name.trim());
+  if (named.length === 0) { toast('没有可导出的数据'); return; }
+
+  let csv = '\uFEFF'; // BOM for Excel Chinese
+  let filename = '';
+
+  if (module === 'edu') {
+    csv += '出场顺序,姓名,抽中器乐曲目,抽中声乐曲目\n';
+    named.sort((a, b) => (a.order || 999) - (b.order || 999));
+    named.forEach(r => {
+      csv += `${r.order || ''},${r.name},${r.ipResult || ''},${r.vpResult || ''}\n`;
+    });
+    filename = '音乐教育抽签结果.csv';
+  } else if (module === 'perf') {
+    csv += '出场顺序,类型,姓名,抽中曲目\n';
+    named.sort((a, b) => (a.order || 999) - (b.order || 999));
+    named.forEach(r => {
+      const typeLabel = r.perfType === 'vocal' ? '声乐' : '器乐';
+      csv += `${r.order || ''},${typeLabel},${r.name},${r.result || ''}\n`;
+    });
+    filename = '音乐表演抽签结果.csv';
+  } else if (module === 'sight') {
+    csv += '出场顺序,姓名,视唱条数\n';
+    named.sort((a, b) => (a.order || 999) - (b.order || 999));
+    named.forEach(r => {
+      csv += `${r.order || ''},${r.name},${r.sightResult ? '第' + r.sightResult + '条' : ''}\n`;
+    });
+    filename = '视唱抽签结果.csv';
+  }
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('导出成功！');
+}
+
+// ============================================================
+// HISTORY
+// ============================================================
+function autoSaveHistory(module) {
+  const data = STATE.data[module];
+  const named = data.filter(r => r.name && r.name.trim());
+  if (named.length === 0) return;
+
+  const history = getHistory();
+  const entry = {
+    id: Date.now(),
+    module: module,
+    timestamp: new Date().toISOString(),
+    data: JSON.parse(JSON.stringify(named))
+  };
+  history.push(entry);
+  if (history.length > 200) history.splice(0, history.length - 200);
+  localStorage.setItem('jsme_lottery_history_v6', JSON.stringify(history));
+}
+function getHistory() {
+  try {
+    return JSON.parse(localStorage.getItem('jsme_lottery_history_v6') || '[]');
+  } catch(e) { return []; }
+}
+function saveHistory(h) {
+  localStorage.setItem('jsme_lottery_history_v6', JSON.stringify(h));
+}
+function renderHistory() {
+  const container = document.getElementById('history-content');
+  const history = getHistory();
+  if (history.length === 0) {
+    container.innerHTML = `<div class="empty-state"><span class="empty-icon">📭</span><p>暂无历史记录</p><p style="font-size:0.85rem;margin-top:4px">完成抽签后会自动保存</p></div>`;
+    return;
+  }
+
+  const groups = {};
+  history.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+  history.forEach(h => {
+    const date = h.timestamp.slice(0, 10);
+    if (!groups[date]) groups[date] = [];
+    groups[date].push(h);
+  });
+
+  let html = '';
+  for (const [date, entries] of Object.entries(groups)) {
+    html += `<div class="history-group">
+      <div class="history-group-header" onclick="toggleHistoryGroup(this)">
+        <span class="date-label">📅 ${date} <span style="font-weight:400;color:var(--text-dim);margin-left:8px">${entries.length} 条记录</span></span>
+        <div class="date-actions">
+          <button class="btn btn-xs btn-outline" onclick="event.stopPropagation();deleteHistoryDate('${date}')">🗑 删全天</button>
+        </div>
+      </div>
+      <div class="history-group-body">`;
+    entries.forEach(e => {
+      const moduleLabel = e.module === 'edu' ? '音乐教育' : e.module === 'perf' ? '音乐表演' : '视唱';
+      const moduleClass = e.module === 'edu' ? 'edu' : e.module === 'perf' ? 'perf' : 'sight';
+      const time = e.timestamp.slice(11, 16);
+      html += `<div class="history-item">
+        <div class="item-info">
+          <span class="item-module ${moduleClass}">${moduleLabel}</span>
+          <span class="item-count">${e.data.length} 名学生</span>
+          <span class="item-time">${time}</span>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-xs btn-outline" onclick="viewHistoryDetail('${e.id}')">查看</button>
+          <button class="btn btn-xs btn-outline" style="color:var(--danger)" onclick="deleteHistoryItem('${e.id}')">✕</button>
+        </div>
+      </div>`;
+    });
+    html += `</div></div>`;
+  }
+  container.innerHTML = html;
+}
+function toggleHistoryGroup(header) {
+  const body = header.nextElementSibling;
+  body.classList.toggle('open');
+}
+function viewHistoryDetail(id) {
+  const history = getHistory();
+  const entry = history.find(h => String(h.id) === String(id));
+  if (!entry) return;
+  const modal = document.getElementById('detailModal');
+  const title = document.getElementById('detailTitle');
+  const content = document.getElementById('detailContent');
+  const moduleLabel = entry.module === 'edu' ? '音乐教育' : entry.module === 'perf' ? '音乐表演' : '视唱';
+  title.textContent = `📋 ${moduleLabel} · ${entry.timestamp.slice(0,16).replace('T',' ')}`;
+
+  let tableHtml = '<table class="detail-table"><thead><tr><th>出场顺序</th><th>姓名</th>';
+  if (entry.module === 'edu') tableHtml += '<th>抽中器乐</th><th>抽中声乐</th>';
+  else if (entry.module === 'perf') tableHtml += '<th>类型</th><th>抽中曲目</th>';
+  else tableHtml += '<th>视唱条数</th>';
+  tableHtml += '</tr></thead><tbody>';
+
+  const sorted = [...entry.data].sort((a, b) => (a.order || 999) - (b.order || 999));
+  sorted.forEach(r => {
+    tableHtml += `<tr><td>${r.order || ''}</td><td>${escHtml(r.name)}</td>`;
+    if (entry.module === 'edu') tableHtml += `<td>${r.ipResult || '-'}</td><td>${r.vpResult || '-'}</td>`;
+    else if (entry.module === 'perf') {
+      const typeLabel = r.perfType === 'vocal' ? '声乐' : '器乐';
+      tableHtml += `<td>${typeLabel}</td><td>${r.result || '-'}</td>`;
+    }
+    else tableHtml += `<td>${r.sightResult ? '第'+r.sightResult+'条' : '-'}</td>`;
+    tableHtml += '</tr>';
+  });
+  tableHtml += '</tbody></table>';
+  content.innerHTML = tableHtml;
+  modal.classList.add('active');
+}
+function closeDetailModal() {
+  document.getElementById('detailModal').classList.remove('active');
+}
+function deleteHistoryItem(id) {
+  const history = getHistory();
+  const newHistory = history.filter(h => String(h.id) !== String(id));
+  saveHistory(newHistory);
+  renderHistory();
+  toast('已删除');
+}
+function deleteHistoryDate(date) {
+  const history = getHistory();
+  const newHistory = history.filter(h => h.timestamp.slice(0, 10) !== date);
+  saveHistory(newHistory);
+  renderHistory();
+  toast(`已删除 ${date} 的全部记录`);
+}
+
+// ============================================================
+// CLICK FEEDBACK (震动 + 音效)
+// ============================================================
+const FEEDBACK = { sound: true, vibrate: true };
+
+function loadFeedbackPrefs() {
+  try {
+    const s = localStorage.getItem('jsme_feedback');
+    if (s) { const p = JSON.parse(s); FEEDBACK.sound = p.sound !== false; FEEDBACK.vibrate = p.vibrate !== false; }
+  } catch(e) {}
+}
+function saveFeedbackPrefs() {
+  try { localStorage.setItem('jsme_feedback', JSON.stringify(FEEDBACK)); } catch(e) {}
+}
+
+// 轻量点击音 - 每次创建用完即停，杜绝余音
+
+function clickSound() {
+  if (!FEEDBACK.sound) return;
+  try {
+    const ctx = getAudioCtx();
+    if (ctx.state === 'suspended') ctx.resume();
+    // 每次创建一次性osc，响完就停，没有余音
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.type = 'sine';
+    osc.frequency.value = 1000;
+    gain.gain.setValueAtTime(0.05, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.03);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.04);
+  } catch(e) {}
+}
+
+// 震动
+// 震动 - Android用navigator.vibrate，iOS用低频音模拟haptic
+function doVibrate(ms) {
+  if (!FEEDBACK.vibrate) return;
+  try {
+    // Android/桌面Chrome
+    if (navigator.vibrate) navigator.vibrate(ms);
+  } catch(e) {}
+  // iOS没有vibrate API，用低频音模拟触感（只在静音模式才有用）
+  // 这个由hapticSound处理，这里不重复
+}
+
+// iOS haptic模拟：低频短音，短促触感
+function hapticSound() {
+  if (!FEEDBACK.vibrate) return;
+  try {
+    const ctx = getAudioCtx();
+    if (ctx.state === 'suspended') ctx.resume();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.type = 'sine'; osc.frequency.value = 55;
+    gain.gain.setValueAtTime(0.18, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.025);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.03);
+  } catch(e) {}
+}
+
+// 初始化全局点击监听 - 被动模式，不阻塞动画
+function initClickFeedback() {
+  let _lastSound = 0;
+  document.addEventListener('pointerdown', function(e) {
+    const target = e.target.closest('button, [onclick], .card, .back-btn, input, textarea, select, .muted-toggle');
+    if (!target) return;
+    
+    // 音效节流：50ms，比80更跟手
+    const now = Date.now();
+    if (now - _lastSound < 50) return;
+    _lastSound = now;
+    
+    if (FEEDBACK.sound) {
+      clickSound();
+    } else if (FEEDBACK.vibrate) {
+      doVibrate(8);
+      hapticSound();
+    }
+  }, { passive: true });
+}
+
+function toggleFeedbackSound() {
+  FEEDBACK.sound = !FEEDBACK.sound;
+  saveFeedbackPrefs();
+  updateFeedbackToggle();
+  if (FEEDBACK.sound) clickSound();
+}
+function toggleFeedbackVibrate() {
+  FEEDBACK.vibrate = !FEEDBACK.vibrate;
+  saveFeedbackPrefs();
+  if (FEEDBACK.vibrate) doVibrate(30);
+}
+function updateFeedbackToggle() {
+  const el = document.getElementById('feedbackStatus');
+  if (el) {
+    el.innerHTML = `🔊 ${FEEDBACK.sound?'开':'关'} | 📳 ${FEEDBACK.vibrate?'开':'关'}`;
+  }
+}
+
+// ============================================================
+// AUDIO (Web Audio API)
+// ============================================================
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+function playTick(module) {
+  if (STATE.muted[module]) return;
+  try {
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.type = 'sine';
+    osc.frequency.value = 800 + Math.random() * 400;
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.05);
+  } catch(e) {}
+}
+function playDing(module) {
+  if (STATE.muted[module]) return;
+  try {
+    const ctx = getAudioCtx();
+    const now = ctx.currentTime;
+    [880, 1100, 1320].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      const t = now + i * 0.12;
+      gain.gain.setValueAtTime(0.15, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      osc.start(t);
+      osc.stop(t + 0.3);
+    });
+  } catch(e) {}
+}
+function toggleMute(module) {
+  STATE.muted[module] = !STATE.muted[module];
+  updateMuteBtn(module);
+  saveState();
+}
+function updateMuteBtn(module) {
+  const btn = document.getElementById('muteBtn-' + module);
+  if (btn) {
+    if (STATE.muted[module]) { btn.textContent = '🔇 静音'; btn.classList.add('muted'); }
+    else { btn.textContent = '🔊 音效'; btn.classList.remove('muted'); }
+  }
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function toast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// ============================================================
+// PASTE SUPPORT (Smart recognition + Preview)
+// ============================================================
+function isLikelyName(val) {
+  if (/^[\u4e00-\u9fa5]{2,4}$/.test(val)) return true;
+  if (/^[a-zA-Z\s.\-']{2,20}$/.test(val)) return true;
+  return false;
+}
+function isLikelyPiece(val) {
+  if (!val || val.length < 3) return false;
+  if (/[曲奏鸣练习歌乐章号NoOp\.KVk小调大调协奏幻想即兴变奏叙事谐谑波兰舞马祖卡夜曲圆舞狂想序组套琶音赋格前奏间奏尾声c小调C大调D大调d小调E大调e小调F大调f小调G大调g小调A大调a小调B大调b小调降升]/.test(val)) return true;
+  if (val.length >= 8 && !/^\d+$/.test(val)) return true;
+  return false;
+}
+
+function smartParsePaste(text) {
+  const lines = text.trim().split(/\r?\n/);
+  const parsed = [];
+
+  for (const line of lines) {
+    let cols;
+    if (line.includes('\t')) {
+      cols = line.split('\t');
+    } else if (line.includes(',') || line.includes('，') || line.includes('、') || line.includes(';') || line.includes('；')) {
+      cols = line.split(/[,，、;；]/);
+    } else if (line.split(/\s+/).length > 1) {
+      cols = line.split(/\s+/);
+    } else {
+      cols = [line];
+    }
+    if (cols.length === 0) continue;
+    const trimmed = cols.map(c => c.trim()).filter(c => c.length > 0);
+    if (trimmed.length === 0) continue;
+
+    const result = { name: '', pieces: [], suggestedModule: 'sight' };
+
+    if (trimmed.length === 1) {
+      result.name = trimmed[0];
+    } else {
+      const nameCandidates = [];
+      const pieceCandidates = [];
+      trimmed.forEach(val => {
+        if (isLikelyName(val) && nameCandidates.length === 0) {
+          nameCandidates.push(val);
+        } else {
+          pieceCandidates.push(val);
+        }
+      });
+      if (nameCandidates.length > 0) {
+        result.name = nameCandidates[0];
+        result.pieces = pieceCandidates;
+      } else if (isLikelyName(trimmed[0])) {
+        result.name = trimmed[0];
+        result.pieces = trimmed.slice(1);
+      } else {
+        result.name = trimmed[0];
+        result.pieces = trimmed.slice(1);
+      }
+    }
+
+    const pc = result.pieces.length;
+    if (pc === 0) result.suggestedModule = 'sight';
+    else if (pc <= 2) result.suggestedModule = 'perf';
+    else if (pc <= 4) result.suggestedModule = 'edu';
+    else result.suggestedModule = 'edu';
+
+    parsed.push(result);
+  }
+  return parsed;
+}
+
+// ============================================================
+// VISIBLE PASTE INPUT (button-triggered textarea modal)
+// ============================================================
+function showPasteInput(module) {
+  STATE.pasteInputModule = module;
+  document.getElementById('pasteInputTextarea').value = '';
+  document.getElementById('pasteInputModal').classList.add('active');
+  // Focus the textarea
+  setTimeout(() => {
+    document.getElementById('pasteInputTextarea').focus();
+  }, 150);
+}
+
+function closePasteInput() {
+  document.getElementById('pasteInputModal').classList.remove('active');
+}
+
+function processPasteInput() {
+  const text = document.getElementById('pasteInputTextarea').value;
+  if (!text.trim()) { toast('请在文本框中粘贴数据'); return; }
+  const parsed = smartParsePaste(text);
+  if (parsed.length === 0) { toast('未能识别粘贴内容'); return; }
+  closePasteInput();
+  showPastePreview(parsed, STATE.pasteInputModule);
+}
+
+// ============================================================
+// PASTE PREVIEW MODAL
+// ============================================================
+function showPastePreview(parsed, targetModule) {
+  const modal = document.getElementById('pastePreviewModal');
+  const infoEl = document.getElementById('pastePreviewInfo');
+  const contentEl = document.getElementById('pastePreviewContent');
+
+  if (!targetModule) {
+    const modules = parsed.map(p => p.suggestedModule);
+    const counts = { edu: 0, perf: 0, sight: 0 };
+    modules.forEach(m => counts[m]++);
+    targetModule = counts.edu >= counts.perf && counts.edu >= counts.sight ? 'edu'
+      : counts.perf >= counts.sight ? 'perf' : 'sight';
+  }
+  STATE.pastePreview.targetModule = targetModule;
+  STATE.pastePreview.parsedRows = parsed;
+
+  ['edu', 'perf', 'sight'].forEach(mod => {
+    const btn = document.getElementById('pasteTypeBtn-' + mod);
+    if (btn) btn.classList.toggle('active', mod === targetModule);
+  });
+
+  const moduleLabel = targetModule === 'edu' ? '音乐教育' : targetModule === 'perf' ? '音乐表演' : '视唱';
+  infoEl.innerHTML = `📊 识别到 <strong>${parsed.length}</strong> 行数据 · 目标模块：<strong>${moduleLabel}</strong>（可切换下方按钮调整）`;
+
+  let html = '<table class="paste-preview-table"><thead><tr><th>姓名</th>';
+  if (targetModule === 'edu') {
+    html += '<th>器乐曲目1</th><th>器乐曲目2</th><th>声乐曲目1</th><th>声乐曲目2</th>';
+  } else if (targetModule === 'perf') {
+    html += '<th>曲目1</th><th>曲目2</th>';
+  } else {
+    html += '<th>曲目</th>';
+  }
+  html += '</tr></thead><tbody>';
+
+  const maxCols = targetModule === 'edu' ? 4 : targetModule === 'perf' ? 2 : 1;
+  parsed.forEach(p => {
+    html += `<tr><td class="name-col">${escHtml(p.name)}</td>`;
+    for (let i = 0; i < maxCols; i++) {
+      html += `<td class="piece-col">${escHtml(p.pieces[i] || '')}</td>`;
+    }
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  contentEl.innerHTML = html;
+
+  modal.classList.add('active');
+}
+
+function changePasteModule(targetModule) {
+  STATE.pastePreview.targetModule = targetModule;
+  const parsed = STATE.pastePreview.parsedRows;
+  const infoEl = document.getElementById('pastePreviewInfo');
+  const contentEl = document.getElementById('pastePreviewContent');
+
+  ['edu', 'perf', 'sight'].forEach(mod => {
+    const btn = document.getElementById('pasteTypeBtn-' + mod);
+    if (btn) btn.classList.toggle('active', mod === targetModule);
+  });
+
+  const moduleLabel = targetModule === 'edu' ? '音乐教育' : targetModule === 'perf' ? '音乐表演' : '视唱';
+  infoEl.innerHTML = `📊 识别到 <strong>${parsed.length}</strong> 行数据 · 目标模块：<strong>${moduleLabel}</strong>（可切换下方按钮调整）`;
+
+  let html = '<table class="paste-preview-table"><thead><tr><th>姓名</th>';
+  if (targetModule === 'edu') {
+    html += '<th>器乐曲目1</th><th>器乐曲目2</th><th>声乐曲目1</th><th>声乐曲目2</th>';
+  } else if (targetModule === 'perf') {
+    html += '<th>曲目1</th><th>曲目2</th>';
+  } else {
+    html += '<th>曲目</th>';
+  }
+  html += '</tr></thead><tbody>';
+
+  const maxCols = targetModule === 'edu' ? 4 : targetModule === 'perf' ? 2 : 1;
+  parsed.forEach(p => {
+    html += `<tr><td class="name-col">${escHtml(p.name)}</td>`;
+    for (let i = 0; i < maxCols; i++) {
+      html += `<td class="piece-col">${escHtml(p.pieces[i] || '')}</td>`;
+    }
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  contentEl.innerHTML = html;
+}
+
+function confirmPaste() {
+  const { targetModule, parsedRows } = STATE.pastePreview;
+  if (!targetModule || !parsedRows || parsedRows.length === 0) {
+    closePastePreview();
+    return;
+  }
+
+  const data = STATE.data[targetModule];
+
+  parsedRows.forEach(parsed => {
+    if (targetModule === 'edu') {
+      data.push(makeEduRow(
+        parsed.name,
+        parsed.pieces[0] || '',
+        parsed.pieces[1] || '',
+        parsed.pieces[2] || '',
+        parsed.pieces[3] || ''
+      ));
+    } else if (targetModule === 'perf') {
+      data.push(makePerfRow(
+        parsed.name,
+        parsed.pieces[0] || '',
+        parsed.pieces[1] || ''
+      ));
+    } else {
+      data.push(makeSightRow(parsed.name));
+    }
+  });
+
+  saveState();
+  closePastePreview();
+  if (targetModule === 'edu') renderEdu();
+  else if (targetModule === 'perf') renderPerf();
+  else renderSight();
+  toast(`已导入 ${parsedRows.length} 条数据到${targetModule === 'edu' ? '音乐教育' : targetModule === 'perf' ? '音乐表演' : '视唱'}`);
+}
+
+function closePastePreview() {
+  document.getElementById('pastePreviewModal').classList.remove('active');
+  STATE.pastePreview.parsedRows = [];
+  STATE.pastePreview.targetModule = null;
+}
+
+// Global paste listener (Ctrl+V)
+document.addEventListener('paste', function(e) {
+  const activePage = STATE.currentPage;
+  if (!['edu', 'perf', 'sight'].includes(activePage)) return;
+
+  // Don't intercept paste in input/textarea elements
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+  if (tag === 'input' || tag === 'textarea') return;
+
+  const pasteData = (e.clipboardData || window.clipboardData).getData('text');
+  if (!pasteData) return;
+
+  const hasMultiCol = pasteData.includes('\t') || pasteData.includes(',') || pasteData.includes('，') || pasteData.includes('、');
+  const hasMultiLine = pasteData.includes('\n');
+  if (!hasMultiCol && !hasMultiLine) return;
+
+  e.preventDefault();
+
+  const parsed = smartParsePaste(pasteData);
+  if (parsed.length === 0) { toast('未能识别粘贴内容'); return; }
+
+  showPastePreview(parsed, activePage);
+});
+
+// ============================================================
+// MODAL CLICK OUTSIDE TO CLOSE
+// ============================================================
+document.getElementById('clearModal').addEventListener('click', function(e) {
+  if (e.target === this) closeClearModal();
+});
+document.getElementById('detailModal').addEventListener('click', function(e) {
+  if (e.target === this) closeDetailModal();
+});
+document.getElementById('pastePreviewModal').addEventListener('click', function(e) {
+  if (e.target === this) closePastePreview();
+});
+document.getElementById('pasteInputModal').addEventListener('click', function(e) {
+  if (e.target === this) closePasteInput();
+});
+
+// ============================================================
+// KEYBOARD SHORTCUTS
+// ============================================================
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    closeClearModal();
+    closeDetailModal();
+    closePastePreview();
+    closePasteInput();
+  }
+});
+
+// ============================================================
+// INIT
+// ============================================================
+loadState();
+document.getElementById('sightCount').value = STATE.sightCount;
+updateSightRepeatBtn();
+// Only render main page; edu/perf/sight render on demand via navTo()
+navTo('main');
+
+console.log('🎹 江苏省音乐艺考抽签系统 V6 已就绪');
+console.log('   📖 音乐教育 | 🎵 音乐表演 | 🎼 视唱 | 📋 历史记录');
+console.log('   🆕 独立结果列 | 一键全抽按钮 | 粘贴导入入口 | 音乐表演合并表格');
+</script>
+
+  <div class="feedback-toggle" id="feedbackToggle">
+    <span id="feedbackStatus">🔊 开 | 📳 开</span>
+  </div>
+
+  <script>
+  (function(){
+    let pressTimer;
+    document.addEventListener('DOMContentLoaded', function(){
+      loadFeedbackPrefs();
+      initClickFeedback();
+      updateFeedbackToggle();
+      
+      const el = document.getElementById('feedbackToggle');
+      if (!el) return;
+      el.addEventListener('pointerdown', function(e){
+        e.stopPropagation();
+        pressTimer = setTimeout(function(){ toggleFeedbackVibrate(); }, 500);
+      });
+      el.addEventListener('pointerup', function(e){
+        e.stopPropagation();
+        clearTimeout(pressTimer);
+        // 短按 = 切换音效
+        toggleFeedbackSound();
+      });
+      el.addEventListener('pointermove', function(){ clearTimeout(pressTimer); });
+      el.addEventListener('pointercancel', function(){ clearTimeout(pressTimer); });
+    });
+  })();
+  </script>
+</body>
+</html>
